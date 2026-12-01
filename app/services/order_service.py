@@ -34,6 +34,7 @@ class CartMismatchError(Exception): pass
 class OrderNotFoundError(Exception): pass
 class InvalidStatusTransitionError(Exception): pass
 class OrderNotCancellableError(Exception): pass
+class CheckoutPersistenceError(Exception): pass
 
 
 # Team-agreed rule: a customer may cancel only before preparation starts.
@@ -47,7 +48,12 @@ class OrderService:
         self.user_repo = user_repo
         self.now = now or (lambda: datetime.now(timezone.utc))
 
-    def create_order(self, priced_cart: CartView) -> Order:
+    def create_order(
+        self,
+        priced_cart: CartView,
+        *,
+        cart_id: int | None = None,
+    ) -> Order:
         if not priced_cart.items or priced_cart.restaurant_id is None:
             raise EmptyOrderError()
 
@@ -61,6 +67,7 @@ class OrderService:
         return self.order_repo.add(
             customer_id=priced_cart.customer_id,
             restaurant_id=priced_cart.restaurant_id,
+            cart_id=cart_id,
             items=items,
             subtotal=priced_cart.subtotal,
             delivery_fee=priced_cart.delivery_fee,
@@ -77,11 +84,10 @@ class OrderService:
         require_active_customer(user_repo, cart.customer_id)
 
         # 1. Save the order. If this raises, we stop here and the cart is untouched.
-        order = self.create_order(priced_cart)
+        order = self.create_order(priced_cart, cart_id=cart.id,)
 
         # 2. Only now close the cart, so the customer never loses items on a failed checkout.
-        closed = cart.model_copy(update={"status": "checked_out"})
-        self.cart_repo.update(closed)
+        self.close_checkout_cart(cart)
         return order
 
     def list_orders(self, customer_id: int) -> list[Order]:
@@ -116,3 +122,30 @@ class OrderService:
             raise OrderNotCancellableError(f"Orders that are {order.status} cannot be cancelled")
         # The order is kept, only its status changes, so it stays in the history.
         return self.order_repo.update_status(order_id, "cancelled")
+
+    def close_checkout_cart(self, cart: Cart) -> None:
+        closed = cart.model_copy(update={"status": "checked_out"})
+
+        try:
+            updated = self.cart_repo.update(closed)
+        except OSError as exc:
+            raise CheckoutPersistenceError(
+                "The order was saved, but the cart could not be updated"
+            ) from exc
+
+        if updated is None:
+            raise CheckoutPersistenceError(
+                "The order was saved, but the cart could not be updated"
+            )
+    
+    def recover_existing_order(self, cart: Cart) -> Order | None:
+        existing = self.order_repo.get_by_cart_id(cart.id)
+
+        if existing is None:
+            return None
+
+        if existing.customer_id != cart.customer_id:
+            raise CartMismatchError()
+
+        self.close_checkout_cart(cart)
+        return existing

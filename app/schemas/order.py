@@ -35,6 +35,7 @@ class Order(BaseModel):
     id: int
     customer_id: int
     restaurant_id: int
+    cart_id: int | None = Field(default=None, ge=1)
     items: list[OrderItem] = Field(min_length=1)
     subtotal: float = Field(ge=0)
     delivery_fee: float = Field(ge=0)
