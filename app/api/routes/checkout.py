@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.routes.cart_support import CustomerId, call, require_cart_owner
+from app.api.routes.cart_support import call
 from app.core.cart_config import get_carts_data_path
 from app.core.config import get_menu_items_data_path, get_restaurants_data_path, get_users_data_path
 from app.core.order_config import get_orders_data_path
+from app.core.permissions import CustomerId, require_customer_account
 from app.repositories.cart_repository import CartRepository
 from app.repositories.menu_item_repository import MenuItemRepository
 from app.repositories.order_repository import OrderRepository
@@ -21,7 +22,7 @@ from app.services.place_order_service import PlaceOrderService
 router = APIRouter(
     prefix="/customers/{customer_id}/checkout",
     tags=["checkout"],
-    dependencies=[Depends(require_cart_owner)],
+    dependencies=[Depends(require_customer_account)],
 )
 
 CHECKOUT_ERRORS = {

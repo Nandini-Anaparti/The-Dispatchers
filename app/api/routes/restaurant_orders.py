@@ -44,7 +44,7 @@ def list_restaurant_orders(restaurant_id: RestaurantId,
 
 @router.patch("/{order_id}/status", response_model=Order,
               responses={**RESPONSES,
-                         404: {"description": "Order not found for this restaurant"},
+                         404: {"description": "Order not found, including orders belonging to another restaurant"},
                          409: {"description": "That status change is not allowed"}},
               summary="Move an order to its next status")
 def update_order_status(restaurant_id: RestaurantId, order_id: OrderId, data: OrderStatusUpdate,
