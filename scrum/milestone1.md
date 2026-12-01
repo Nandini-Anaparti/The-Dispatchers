@@ -1,4 +1,4 @@
-# Sprint Planning – Milestone 1
+# Sprint Planning – Milestone  (Scrum 1)
 
 ## Sprint Information
 
