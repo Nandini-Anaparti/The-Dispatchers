@@ -7,11 +7,10 @@ from tests.orders.helpers import auth, move_to, place_orders
 
 
 @pytest.fixture
-def managed_orders(order_env, priced_cart, monkeypatch):
+def managed_orders(order_env, priced_cart):
     own, cancelled, completed = place_orders(order_env, priced_cart, count=3)
     other, = place_orders(order_env, priced_cart, customer_id=2)
     deliveries_path = order_env.path / "deliveries.json"
-    monkeypatch.setenv("DELIVERIES_DATA_PATH", str(deliveries_path))
     service = OrderService(order_env.order_repo)
     move_to(service, cancelled, "cancelled")
     move_to(service, completed, "preparing", "ready", "delivered", "completed")

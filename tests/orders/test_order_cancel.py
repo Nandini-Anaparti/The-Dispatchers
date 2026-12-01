@@ -76,7 +76,10 @@ def test_cancel_through_api(client, order_env, priced_cart):
 
 def test_cancel_preparing_order_returns_409(client, order_env, priced_cart):
     order = move_to(service_for(order_env), place_orders(order_env, priced_cart)[0], "preparing")
+    files = [order_env.path / name for name in ("orders.json", "deliveries.json")]
+    before = [path.read_bytes() for path in files]
     assert client.post(cancel_url(order.id), headers=auth(1)).status_code == 409
+    assert [path.read_bytes() for path in files] == before
 
 
 def test_cancel_missing_order_returns_404(client):
