@@ -3,6 +3,9 @@
 from datetime import datetime, timedelta, timezone
 
 from app.core.auth import create_access_token
+from app.repositories.delivery_repository import DeliveryRepository
+from app.schemas.delivery import DeliveryCreate
+from app.services.delivery_service import DeliveryService
 from app.services.order_service import OrderService
 
 
@@ -21,5 +24,16 @@ def place_orders(order_env, priced_cart, customer_id=1, count=1):
 def move_to(service, order, *statuses):
     """Walk an order through several statuses using the real transition rules."""
     for status in statuses:
-        order = service.update_status(order.restaurant_id, order.id, status)
+        if status == "delivered":
+            delivery_service = DeliveryService(
+                DeliveryRepository(service.order_repo.data_path.with_name("deliveries.json")),
+                service.order_repo,
+            )
+            delivery = delivery_service.create_delivery(DeliveryCreate(order_id=order.id))
+            delivery_service.assign_driver(delivery.id, 1)
+            delivery_service.update_status(delivery.id, "out_for_delivery")
+            delivery_service.update_status(delivery.id, "completed")
+            order = service.order_repo.get_by_id(order.id)
+        else:
+            order = service.update_status(order.restaurant_id, order.id, status)
     return order

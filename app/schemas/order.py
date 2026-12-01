@@ -8,15 +8,17 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from app.schemas.delivery import Delivery
 
-OrderStatus = Literal["placed", "preparing", "ready", "delivered", "completed", "cancelled"]
+OrderStatus = Literal["placed", "preparing", "ready", "out_for_delivery", "delivered", "completed", "cancelled"]
 
 # ORDER-02: the only allowed status moves. Completed and cancelled are final.
 # (Team-agreed rule: the M2 instructions do not prescribe specific transitions.)
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     "placed": {"preparing", "cancelled"},
     "preparing": {"ready", "cancelled"},
-    "ready": {"delivered"},
+    "ready": {"out_for_delivery"},
+    "out_for_delivery": {"delivered"},
     "delivered": {"completed"},
     "completed": set(),
     "cancelled": set(),
@@ -43,6 +45,7 @@ class Order(BaseModel):
     status: OrderStatus = "placed"
     created_at: datetime
     delivery_address: str | None = None
+    delivery_progress: Delivery | None = Field(default=None, exclude=True)
 
 
 class OrderStatusUpdate(BaseModel):
