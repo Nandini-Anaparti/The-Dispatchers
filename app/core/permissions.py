@@ -5,11 +5,21 @@ from app.core.auth import get_current_user
 from app.schemas.user import UserInDB
 
 RestaurantId = Annotated[int, Path(description="ID of the restaurant")]
+CustomerId = Annotated[int, Path(description="ID of the signed-in customer")]
 
 def require_customer(current_user: UserInDB = Depends(get_current_user)) -> UserInDB:
     if current_user.role != "customer":
         raise HTTPException(status_code=403, detail="Customer access required")
 
+    return current_user
+
+
+def require_customer_account(
+    customer_id: CustomerId,
+    current_user: UserInDB = Depends(require_customer),
+) -> UserInDB:
+    if current_user.id != customer_id:
+        raise HTTPException(status_code=403, detail="You can only access your own customer account")
     return current_user
 
 def require_admin(current_user: UserInDB = Depends(get_current_user)):
