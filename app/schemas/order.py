@@ -41,6 +41,7 @@ class Order(BaseModel):
     total: float = Field(ge=0)
     status: OrderStatus = "placed"
     created_at: datetime
+    delivery_address: str | None = None
 
 
 class OrderStatusUpdate(BaseModel):
