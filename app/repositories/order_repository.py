@@ -1,6 +1,8 @@
 """The only code that reads and writes data/orders.json."""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
@@ -24,6 +26,12 @@ class OrderRepository:
 
     def get_by_id(self, order_id: int) -> Order | None:
         return next((o for o in self.get_all() if o.id == order_id), None)
+
+    @contextmanager
+    def locked_order(self, order_id: int) -> Iterator[Order | None]:
+        """Keep the order status stable while a delivery is being created."""
+        with _orders_lock:
+            yield self.get_by_id(order_id)
 
     def get_by_customer(self, customer_id: int) -> list[Order]:
         return [o for o in self.get_all() if o.customer_id == customer_id]

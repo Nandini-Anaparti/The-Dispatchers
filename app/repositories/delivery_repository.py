@@ -2,8 +2,15 @@
 
 import json
 from pathlib import Path
+from threading import RLock
 
 from app.schemas.delivery import Delivery
+
+_deliveries_lock = RLock()
+
+
+class ActiveDeliveryExistsError(Exception):
+    pass
 
 
 class DeliveryRepository:
@@ -11,8 +18,11 @@ class DeliveryRepository:
         self.data_path = Path(data_path)
 
     def get_all(self) -> list[Delivery]:
-        with self.data_path.open("r", encoding="utf-8") as file:
-            records = json.load(file)
+        try:
+            with self.data_path.open("r", encoding="utf-8") as file:
+                records = json.load(file)
+        except FileNotFoundError:
+            return []
 
         return [Delivery(**record) for record in records]
 
@@ -30,13 +40,22 @@ class DeliveryRepository:
             if delivery.order_id == order_id
         ]
 
-    def add(self, delivery: Delivery) -> Delivery:
-        deliveries = self.get_all()
-        deliveries.append(delivery)
-        self.save_all(deliveries)
-        return delivery
+    def add_pending(self, order_id: int) -> Delivery:
+        with _deliveries_lock:
+            deliveries = self.get_all()
+            if any(delivery.order_id == order_id and delivery.status == "pending"
+                   for delivery in deliveries):
+                raise ActiveDeliveryExistsError(
+                    f"Order {order_id} already has an active delivery"
+                )
 
-    def save_all(self, deliveries: list[Delivery]) -> None:
+            next_id = max((delivery.id for delivery in deliveries), default=0) + 1
+            delivery = Delivery(id=next_id, order_id=order_id)
+            deliveries.append(delivery)
+            self._save_all(deliveries)
+            return delivery
+
+    def _save_all(self, deliveries: list[Delivery]) -> None:
         temporary_path = self.data_path.with_suffix(
             self.data_path.suffix + ".tmp"
         )

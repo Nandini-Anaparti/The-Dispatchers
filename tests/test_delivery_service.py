@@ -1,11 +1,11 @@
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
 
-from app.repositories.delivery_repository import DeliveryRepository
+from app.repositories.delivery_repository import ActiveDeliveryExistsError, DeliveryRepository
 from app.schemas.delivery import DeliveryCreate
 from app.services.delivery_service import (
-    ActiveDeliveryExistsError,
     DeliveryService,
     OrderNotEligibleError,
     OrderNotFoundError,
@@ -16,8 +16,9 @@ class FakeOrderRepository:
     def __init__(self, orders):
         self.orders = {order.id: order for order in orders}
 
-    def get_by_id(self, order_id):
-        return self.orders.get(order_id)
+    @contextmanager
+    def locked_order(self, order_id):
+        yield self.orders.get(order_id)
 
 
 @pytest.fixture
@@ -57,7 +58,7 @@ def test_missing_order_does_not_change_storage(delivery_repository):
 
 @pytest.mark.parametrize(
     "status",
-    ["pending", "preparing", "cancelled", "delivered"],
+    ["placed", "preparing", "cancelled", "delivered", "completed"],
 )
 def test_ineligible_order_does_not_change_storage(
     delivery_repository, status

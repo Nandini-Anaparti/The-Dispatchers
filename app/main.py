@@ -9,6 +9,7 @@ from app.api.routes.checkout import router as checkout_router
 from app.api.routes.orders import router as orders_router
 from app.api.routes.restaurant_orders import router as restaurant_orders_router
 from app.api.routes.reports import router as reports_router
+from app.api.routes.deliveries import router as deliveries_router
 from pathlib import Path
 from typing import Literal
 from fastapi.responses import FileResponse
@@ -38,6 +39,7 @@ app.include_router(checkout_router)
 app.include_router(orders_router)
 app.include_router(restaurant_orders_router)
 app.include_router(reports_router)
+app.include_router(deliveries_router)
 
 @app.get("/", response_class=FileResponse, include_in_schema=False)
 def root():
