@@ -9,6 +9,7 @@ from app.services.cart_service import CartService
 
 CartItemId = Annotated[int, Path(description="Menu item ID of the line in the cart")]
 ACCESS_ERRORS = {status: ERROR_DOCS[status] for status in (401, 403, 404)}
+EDIT_ERRORS = {**ACCESS_ERRORS, 409: {"description": "Checkout awaiting completion"}}
 
 router = APIRouter(
     prefix="/customers/{customer_id}/cart",
@@ -30,7 +31,7 @@ def add_item(customer_id: CustomerId, body: CartItemAdd, service: CartService = 
 
 
 @router.put("/items/{menu_item_id}", response_model=CartView,
-            summary="Change an item's quantity", responses=ACCESS_ERRORS)
+            summary="Change an item's quantity", responses=EDIT_ERRORS)
 def update_item(customer_id: CustomerId, menu_item_id: CartItemId, body: CartItemUpdate,
                 service: CartService = Depends(get_cart_service)):
     """Replace the quantity of an existing cart line and return recalculated totals."""
@@ -38,13 +39,13 @@ def update_item(customer_id: CustomerId, menu_item_id: CartItemId, body: CartIte
 
 
 @router.delete("/items/{menu_item_id}", response_model=CartView,
-               summary="Remove an item from the cart", responses=ACCESS_ERRORS)
+               summary="Remove an item from the cart", responses=EDIT_ERRORS)
 def remove_item(customer_id: CustomerId, menu_item_id: CartItemId, service: CartService = Depends(get_cart_service)):
     """Remove the entire line for the given menu item and return recalculated totals."""
     return call(lambda: service.remove_item(customer_id, menu_item_id))
 
 
-@router.delete("", response_model=CartView, summary="Clear the cart", responses=ACCESS_ERRORS)
+@router.delete("", response_model=CartView, summary="Clear the cart", responses=EDIT_ERRORS)
 def clear_cart(customer_id: CustomerId, service: CartService = Depends(get_cart_service)):
     """Empty the active cart, or create an empty cart if needed, and return zero totals."""
     return call(lambda: service.clear_cart(customer_id))

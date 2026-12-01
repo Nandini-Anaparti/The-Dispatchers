@@ -13,9 +13,9 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.cart import Cart, CartView
 from app.schemas.order import Order
 from app.services.checkout_service import (
-    ActiveCartNotFoundError, CheckoutService, CheckoutValidationError, ValidatedCheckout,
+    ActiveCartNotFoundError, CheckoutService, CheckoutValidationError, ValidatedCheckout, 
 )
-from app.services.order_service import CartMismatchError, EmptyOrderError, OrderService
+from app.services.order_service import CartMismatchError, EmptyOrderError, OrderService, CheckoutPersistenceError
 from app.services.place_order_service import PlaceOrderService
 
 
@@ -30,6 +30,7 @@ CHECKOUT_ERRORS = {
     403: {"description": "Checkout requires access to your own active customer account"},
     404: {"description": "Active cart or customer not found"},
     409: {"description": "The cart is empty or invalid, or the restaurant or an item is unavailable"},
+    503: {"description": "Checkout could not be saved or completed"},
 }
 
 
@@ -87,3 +88,5 @@ def place_order(customer_id: CustomerId,
         raise HTTPException(status_code=404, detail="Active cart not found") from exc
     except (CheckoutValidationError, EmptyOrderError, CartMismatchError) as exc:
         raise HTTPException(status_code=409, detail=str(exc) or "The cart cannot be checked out") from exc
+    except (CheckoutPersistenceError, OSError) as exc:
+        raise HTTPException(status_code=503, detail="Checkout could not be completed. Please try again.") from exc

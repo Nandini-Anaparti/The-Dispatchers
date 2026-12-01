@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from app.schemas.cart import Cart, CartItem, CartView
 from app.services.customer_rules import require_active_customer
 from app.services.pricing import price_cart
@@ -7,14 +9,26 @@ class MenuItemNotFoundError(Exception): pass
 class MenuItemUnavailableError(Exception): pass
 class DifferentRestaurantError(Exception): pass
 class ItemNotInCartError(Exception): pass
+class CartCheckoutPendingError(Exception): pass
 
 
 class CartService:
-    def __init__(self, cart_repo, menu_repo, restaurant_repo, user_repo):
+    def __init__(self, cart_repo, menu_repo, restaurant_repo, user_repo, order_repo):
         self.cart_repo = cart_repo
         self.menu_repo = menu_repo
         self.restaurant_repo = restaurant_repo
         self.user_repo = user_repo
+        self.order_repo = order_repo
+
+    def _mutate_active(
+        self, customer_id: int, change: Callable[[Cart], None], *, create: bool = False,
+    ) -> Cart | None:
+        def change_if_editable(cart: Cart) -> None:
+            if self.order_repo.get_by_cart_id(cart.id) is not None:
+                raise CartCheckoutPendingError()
+            change(cart)
+
+        return self.cart_repo.mutate_active(customer_id, change_if_editable, create=create)
 
     def _get_or_create(self, customer_id: int) -> Cart:
         return self.cart_repo.get_or_create_active(customer_id)
@@ -54,7 +68,7 @@ class CartService:
             else:
                 cart.items.append(CartItem(menu_item_id=menu_item_id, quantity=quantity))
 
-        cart = self.cart_repo.mutate_active(customer_id, add, create=True)
+        cart = self._mutate_active(customer_id, add, create=True)
         return self.build_view(cart)
 
     def update_quantity(self, customer_id: int, menu_item_id: int, quantity: int) -> CartView:
@@ -66,7 +80,7 @@ class CartService:
                 raise ItemNotInCartError()
             existing.quantity = quantity
 
-        cart = self.cart_repo.mutate_active(customer_id, update)
+        cart = self._mutate_active(customer_id, update)
         if cart is None:
             raise ItemNotInCartError()
         return self.build_view(cart)
@@ -82,7 +96,7 @@ class CartService:
             if not cart.items:
                 cart.restaurant_id = None
 
-        cart = self.cart_repo.mutate_active(customer_id, remove)
+        cart = self._mutate_active(customer_id, remove)
         if cart is None:
             raise ItemNotInCartError()
         return self.build_view(cart)
@@ -94,7 +108,5 @@ class CartService:
             cart.items.clear()
             cart.restaurant_id = None
 
-        cart = self.cart_repo.mutate_active(customer_id, clear, create=True)
+        cart = self._mutate_active(customer_id, clear, create=True)
         return self.build_view(cart)
-
-    

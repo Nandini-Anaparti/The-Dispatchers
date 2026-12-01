@@ -1,5 +1,6 @@
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
@@ -12,6 +13,12 @@ _cart_file_lock = RLock()
 class CartRepository:
     def __init__(self, data_path):
         self.data_path = Path(data_path)
+
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """Serialize checkout with cart mutations in this API process."""
+        with _cart_file_lock:
+            yield
 
     def get_all(self) -> list[Cart]:
         with _cart_file_lock:
