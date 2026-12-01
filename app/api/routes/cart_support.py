@@ -7,13 +7,15 @@ from app.core.cart_config import get_carts_data_path
 from app.core.config import (
     get_menu_items_data_path, get_restaurants_data_path, get_users_data_path,
 )
+from app.core.order_config import get_orders_data_path
 from app.repositories.cart_repository import CartRepository
 from app.repositories.menu_item_repository import MenuItemRepository
+from app.repositories.order_repository import OrderRepository
 from app.repositories.restaurant_repository import RestaurantRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import UserInDB
 from app.services.cart_service import (
-    CartService, MenuItemNotFoundError, MenuItemUnavailableError,
+    CartCheckoutPendingError, CartService, MenuItemNotFoundError, MenuItemUnavailableError,
     DifferentRestaurantError, ItemNotInCartError,
 )
 from app.services.customer_rules import CustomerNotFoundError, CustomerInactiveError
@@ -26,13 +28,14 @@ ERRORS = {
     MenuItemUnavailableError: (409, "Menu item is unavailable"),
     DifferentRestaurantError: (409, "Cart can only contain items from one restaurant"),
     ItemNotInCartError: (404, "Item is not in the cart"),
+    CartCheckoutPendingError: (409, "This order was saved. Retry checkout to finish it before editing the cart."),
 }
 
 ERROR_DOCS = {
     401: {"description": "Missing or invalid authentication, or inactive account"},
     403: {"description": "Cart access requires its customer to be active and signed in"},
     404: {"description": "Customer, menu item, or cart entry not found"},
-    409: {"description": "Unavailable item, or item from a different restaurant"},
+    409: {"description": "Unavailable item, item from a different restaurant, or checkout awaiting completion"},
 }
 
 
@@ -50,6 +53,7 @@ def get_cart_service() -> CartService:
         MenuItemRepository(get_menu_items_data_path()),
         RestaurantRepository(get_restaurants_data_path()),
         UserRepository(get_users_data_path()),
+        OrderRepository(get_orders_data_path()),
     )
 
 

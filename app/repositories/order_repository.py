@@ -25,18 +25,37 @@ class OrderRepository:
     def get_by_id(self, order_id: int) -> Order | None:
         return next((o for o in self.get_all() if o.id == order_id), None)
 
+    def get_by_cart_id(self, cart_id: int) -> Order | None:
+        return next(
+            (order for order in self.get_all()
+            if order.cart_id == cart_id),
+            None,
+        )
+
     def get_by_customer(self, customer_id: int) -> list[Order]:
         return [o for o in self.get_all() if o.customer_id == customer_id]
 
     def add(self, **fields) -> Order:
-        """Give the order the next unique ID and save it. IDs are never reused."""
+        """Save an order, or return the existing order for this cart."""
         with _orders_lock:
             orders = self.get_all()
+            cart_id = fields.get("cart_id")
+
+            if cart_id is not None:
+                existing = next(
+                    (order for order in orders
+                    if order.cart_id == cart_id),
+                    None,
+                )
+                if existing is not None:
+                    return existing
+
             next_id = max((o.id for o in orders), default=0) + 1
             order = Order(id=next_id, **fields)
             orders.append(order)
             self._save_all(orders)
-        return order
+            return order
+
 
     def get_by_restaurant(self, restaurant_id: int) -> list[Order]:
         return [o for o in self.get_all() if o.restaurant_id == restaurant_id]
