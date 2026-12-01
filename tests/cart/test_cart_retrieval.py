@@ -31,7 +31,7 @@ def test_each_customer_gets_their_own_cart(cart_client, cart_auth_headers):
 def test_cart_is_persisted_and_survives_a_restart(cart_env):
     def new_service():  # a brand-new service object, like after restarting the app
         return CartService(cart_env.cart_repo, cart_env.menu_repo,
-                           cart_env.restaurant_repo, cart_env.user_repo)
+                           cart_env.restaurant_repo, cart_env.user_repo, cart_env.order_repo)
 
     first = new_service().get_cart(1)
     assert new_service().get_cart(1).id == first.id
