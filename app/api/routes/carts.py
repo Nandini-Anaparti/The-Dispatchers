@@ -2,7 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
-from app.api.routes.cart_support import CustomerId, ERROR_DOCS, call, get_cart_service, require_cart_owner
+from app.api.routes.cart_support import ERROR_DOCS, call, get_cart_service
+from app.core.permissions import CustomerId, require_customer_account
 from app.schemas.cart import CartItemAdd, CartItemUpdate, CartView
 from app.services.cart_service import CartService
 
@@ -13,7 +14,7 @@ EDIT_ERRORS = {**ACCESS_ERRORS, 409: {"description": "Checkout awaiting completi
 router = APIRouter(
     prefix="/customers/{customer_id}/cart",
     tags=["cart"],
-    dependencies=[Depends(require_cart_owner)],
+    dependencies=[Depends(require_customer_account)],
 )
 
 

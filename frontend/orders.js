@@ -22,7 +22,7 @@ function renderOrder(order) {
     card.className = "restaurant-card";
     const date = orderElement("time", orderDateFormat.format(new Date(order.created_at)));
     date.dateTime = order.created_at;
-    const status = order.status[0].toUpperCase() + order.status.slice(1);
+    const status = order.status[0].toUpperCase() + order.status.slice(1).replaceAll("_", " ");
     const total = orderElement("p", "Total " + orderMoney(order.total));
     total.className = "price";
 

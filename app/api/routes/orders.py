@@ -4,33 +4,23 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 
-from app.core.auth import get_current_user
 from app.core.config import get_users_data_path
 from app.core.order_config import get_orders_data_path
+from app.core.permissions import CustomerId, require_customer_account
 from app.repositories.order_repository import OrderRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.order import Order
-from app.schemas.user import UserInDB
 from app.services.customer_rules import CustomerInactiveError, CustomerNotFoundError
 from app.services.order_service import (
     OrderNotCancellableError, OrderNotFoundError, OrderService,
 )
 
-CustomerId = Annotated[int, Path(description="ID of the signed-in customer who owns the orders")]
 OrderId = Annotated[int, Path(description="ID of a saved order belonging to this customer")]
-
-def require_order_owner(
-    customer_id: CustomerId, current_user: UserInDB = Depends(get_current_user)
-) -> UserInDB:
-    if current_user.role != "customer" or current_user.id != customer_id:
-        raise HTTPException(status_code=403, detail="You can only view your own orders")
-    return current_user
-
 
 router = APIRouter(
     prefix="/customers/{customer_id}/orders",
     tags=["orders"],
-    dependencies=[Depends(require_order_owner)],
+    dependencies=[Depends(require_customer_account)],
 )
 
 ERRORS = {
@@ -42,8 +32,8 @@ ERRORS = {
 
 RESPONSES = {
     401: {"description": "Missing or invalid authentication"},
-    403: {"description": "You can only view your own orders"},
-    404: {"description": "Customer or order not found"},
+    403: {"description": "Access requires the signed-in customer's own account"},
+    404: {"description": "Customer or order not found, including orders belonging to another customer"},
 }
 
 
@@ -80,6 +70,9 @@ def get_order(customer_id: CustomerId, order_id: OrderId, service: OrderService 
              responses={**RESPONSES, 409: {"description": "Order is past the point where it can be cancelled"}},
              summary="Cancel one of your orders (only while it is still placed)")
 def cancel_order(customer_id: CustomerId, order_id: OrderId, service: OrderService = Depends(get_order_service)):
-    """Cancel the customer's own order while it is still placed. The order is kept with status
-    cancelled. Orders that are preparing, ready, completed or already cancelled return 409."""
+    """Cancel the customer's own placed order and keep it in order history.
+
+    A missing order or one belonging to another customer returns 404.
+    An owned order in any state other than placed returns 409.
+    """
     return call(lambda: service.cancel_order(customer_id, order_id))

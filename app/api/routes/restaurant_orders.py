@@ -44,13 +44,14 @@ def list_restaurant_orders(restaurant_id: RestaurantId,
 
 @router.patch("/{order_id}/status", response_model=Order,
               responses={**RESPONSES,
-                         404: {"description": "Order not found for this restaurant"},
+                         404: {"description": "Order not found, including orders belonging to another restaurant"},
                          409: {"description": "That status change is not allowed"}},
               summary="Move an order to its next status")
 def update_order_status(restaurant_id: RestaurantId, order_id: OrderId, data: OrderStatusUpdate,
                         service: OrderService = Depends(get_order_service)):
     """Move the order to the requested status. Only allowed moves succeed
-    (placed -> preparing -> ready -> delivered -> completed, or cancelled from placed or preparing);
+    (placed -> preparing -> ready, delivered -> completed, or cancelled from placed or preparing);
+    delivery progress controls dispatch and delivery;
     anything else returns 409 and the order is left unchanged."""
     try:
         return service.update_status(restaurant_id, order_id, data.status)

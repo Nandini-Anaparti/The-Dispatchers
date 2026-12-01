@@ -1,8 +1,4 @@
-from typing import Annotated
-
-from fastapi import Depends, HTTPException, Path
-
-from app.core.auth import get_current_user
+from fastapi import HTTPException
 from app.core.cart_config import get_carts_data_path
 from app.core.config import (
     get_menu_items_data_path, get_restaurants_data_path, get_users_data_path,
@@ -13,14 +9,12 @@ from app.repositories.menu_item_repository import MenuItemRepository
 from app.repositories.order_repository import OrderRepository
 from app.repositories.restaurant_repository import RestaurantRepository
 from app.repositories.user_repository import UserRepository
-from app.schemas.user import UserInDB
 from app.services.cart_service import (
     CartCheckoutPendingError, CartService, MenuItemNotFoundError, MenuItemUnavailableError,
     DifferentRestaurantError, ItemNotInCartError,
 )
 from app.services.customer_rules import CustomerNotFoundError, CustomerInactiveError
 
-CustomerId = Annotated[int, Path(description="ID of the signed-in customer who owns the cart")]
 ERRORS = {
     CustomerNotFoundError: (404, "Customer not found"),
     CustomerInactiveError: (403, "Customer account is deactivated"),
@@ -37,14 +31,6 @@ ERROR_DOCS = {
     404: {"description": "Customer, menu item, or cart entry not found"},
     409: {"description": "Unavailable item, item from a different restaurant, or checkout awaiting completion"},
 }
-
-
-def require_cart_owner(
-    customer_id: CustomerId, current_user: UserInDB = Depends(get_current_user)
-) -> UserInDB:
-    if current_user.role != "customer" or current_user.id != customer_id:
-        raise HTTPException(status_code=403, detail="You can only access your own cart")
-    return current_user
 
 
 def get_cart_service() -> CartService:

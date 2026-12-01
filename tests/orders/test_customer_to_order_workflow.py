@@ -30,6 +30,7 @@ def workflow(tmp_path, monkeypatch):
         "users.json": [],
         "carts.json": [],
         "orders.json": [],
+        "deliveries.json": [],
     }
     for name, content in files.items():
         (tmp_path / name).write_text(json.dumps(content), encoding="utf-8")
@@ -38,6 +39,7 @@ def workflow(tmp_path, monkeypatch):
     monkeypatch.setenv("USERS_DATA_PATH", str(tmp_path / "users.json"))
     monkeypatch.setenv("CARTS_DATA_PATH", str(tmp_path / "carts.json"))
     monkeypatch.setenv("ORDERS_DATA_PATH", str(tmp_path / "orders.json"))
+    monkeypatch.setenv("DELIVERIES_DATA_PATH", str(tmp_path / "deliveries.json"))
     monkeypatch.setenv("AUTH_SECRET_KEY", "workflow-test-signing-key-for-local-tests-only")
 
     with TestClient(app) as client:

@@ -40,6 +40,7 @@ def order_env(tmp_path, monkeypatch):
                         "items": [{"menu_item_id": 1, "quantity": 2},
                                   {"menu_item_id": 2, "quantity": 1}]}],
         "orders.json": [],
+        "deliveries.json": [],
     }
     for name, content in files.items():
         (tmp_path / name).write_text(json.dumps(content), encoding="utf-8")
@@ -49,6 +50,7 @@ def order_env(tmp_path, monkeypatch):
     monkeypatch.setenv("USERS_DATA_PATH", str(tmp_path / "users.json"))
     monkeypatch.setenv("CARTS_DATA_PATH", str(tmp_path / "carts.json"))
     monkeypatch.setenv("ORDERS_DATA_PATH", str(tmp_path / "orders.json"))
+    monkeypatch.setenv("DELIVERIES_DATA_PATH", str(tmp_path / "deliveries.json"))
     monkeypatch.setenv("AUTH_SECRET_KEY", "order-test-signing-key-for-local-tests-only")
     return SimpleNamespace(
         path=tmp_path,
