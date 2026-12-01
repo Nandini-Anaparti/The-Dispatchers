@@ -47,7 +47,7 @@ class OrderService:
         self.user_repo = user_repo
         self.now = now or (lambda: datetime.now(timezone.utc))
 
-    def create_order(self, priced_cart: CartView) -> Order:
+    def create_order(self, priced_cart: CartView, delivery_address: str | None = None) -> Order:
         if not priced_cart.items or priced_cart.restaurant_id is None:
             raise EmptyOrderError()
 
@@ -67,6 +67,7 @@ class OrderService:
             total=priced_cart.total,
             status="placed",
             created_at=self.now(),
+            delivery_address=delivery_address,
         )
 
     def finalize_checkout(self, cart: Cart, priced_cart: CartView) -> Order:
@@ -74,10 +75,13 @@ class OrderService:
             raise CartMismatchError()
 
         user_repo = self.user_repo if self.user_repo is not None else UserRepository(get_users_data_path())
-        require_active_customer(user_repo, cart.customer_id)
+        customer = require_active_customer(user_repo, cart.customer_id)
 
         # 1. Save the order. If this raises, we stop here and the cart is untouched.
-        order = self.create_order(priced_cart)
+        order = self.create_order(
+            priced_cart,
+            delivery_address=customer.delivery_address,
+        )
 
         # 2. Only now close the cart, so the customer never loses items on a failed checkout.
         closed = cart.model_copy(update={"status": "checked_out"})

@@ -40,6 +40,11 @@ function renderOrder(order) {
         orderElement("p", "Subtotal " + orderMoney(order.subtotal)),
         orderElement("p", "Delivery fee " + orderMoney(order.delivery_fee))
     );
+    if (order.delivery_address) {
+        details.append(
+            orderElement("p", "Delivery address: " + order.delivery_address)
+        );
+    }
     card.append(orderElement("h2", "Order #" + order.id), date,
         orderElement("p", "Restaurant #" + order.restaurant_id),
         orderElement("p", status), total, details);
