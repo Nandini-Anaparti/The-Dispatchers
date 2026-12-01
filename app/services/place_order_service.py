@@ -1,10 +1,6 @@
-from threading import RLock
-
 from app.schemas.order import Order
 from app.services.checkout_service import ActiveCartNotFoundError
 from app.services.customer_rules import require_active_customer
-
-_checkout_lock = RLock()
 
 class PlaceOrderService:
     def __init__(self, checkout_service, order_service):
@@ -12,7 +8,7 @@ class PlaceOrderService:
         self.order_service = order_service
 
     def place_order(self, customer_id: int) -> Order:
-        with _checkout_lock:
+        with self.checkout_service.cart_repo.locked():
             require_active_customer(
                 self.checkout_service.user_repo,
                 customer_id,

@@ -85,6 +85,21 @@ def test_failed_cart_update_recovers_existing_order(workflow, monkeypatch):
     assert cart["status"] == "active"
     assert original_order["cart_id"] == cart["id"]
 
+    cart_path = path / "carts.json"
+    orders_path = path / "orders.json"
+    before = cart_path.read_bytes(), orders_path.read_bytes()
+    cart_url = f"/customers/{customer_id}/cart"
+    for method, suffix, body in (
+        ("POST", "/items", {"menu_item_id": 1, "quantity": 1}),
+        ("PUT", "/items/1", {"quantity": 3}),
+        ("DELETE", "/items/1", None),
+        ("DELETE", "", None),
+    ):
+        edit = client.request(method, cart_url + suffix, json=body, headers=headers)
+        assert edit.status_code == 409
+        assert "Retry checkout" in edit.json()["detail"]
+        assert (cart_path.read_bytes(), orders_path.read_bytes()) == before
+
     # Menu changes must not cause a saved order to be recreated.
     menu_path = path / "menu_items.json"
     menu = json.loads(menu_path.read_text())
@@ -109,6 +124,14 @@ def test_failed_cart_update_recovers_existing_order(workflow, monkeypatch):
         (path / "carts.json").read_text()
     )[0]
     assert updated_cart["status"] == "checked_out"
+
+    # Once checkout is recovered, edits go into a new active cart.
+    added = client.post(
+        f"{cart_url}/items", headers=headers,
+        json={"menu_item_id": 2, "quantity": 1},
+    )
+    assert added.status_code == 200
+    assert added.json()["id"] != original_order["cart_id"]
 
 def test_repeated_checkout_does_not_create_duplicate(workflow):
     client, path = workflow
