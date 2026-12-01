@@ -1,3 +1,4 @@
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
@@ -10,7 +11,12 @@ from app.repositories.delivery_repository import (
     DeliveryRepository,
 )
 from app.repositories.order_repository import OrderRepository
-from app.schemas.delivery import Delivery, DeliveryCreate, DeliveryStatusUpdate, DriverAssignment
+from app.schemas.delivery import (
+    Delivery,
+    DeliveryCreate,
+    DeliveryStatusUpdate,
+    DriverAssignment,
+)
 from app.services.delivery_service import (
     DeliveryNotFoundError,
     DeliveryService,
@@ -31,8 +37,15 @@ router = APIRouter(
     },
 )
 
-DeliveryId = Annotated[int, Path(gt=0, description="ID of the saved delivery")]
-TRANSITION_ERRORS = {409: {"description": "Delivery cannot make the requested change"}}
+DeliveryId = Annotated[
+    int,
+    Path(gt=0, description="ID of the saved delivery"),
+]
+
+TRANSITION_ERRORS = {
+    409: {"description": "Delivery cannot make the requested change"}
+}
+
 
 def get_delivery_service() -> DeliveryService:
     return DeliveryService(
@@ -45,7 +58,11 @@ def get_delivery_service() -> DeliveryService:
     "",
     response_model=Delivery,
     status_code=201,
-    responses={409: {"description": "Order is ineligible or already has an active delivery"}},
+    responses={
+        409: {
+            "description": "Order is ineligible or already has an active delivery"
+        }
+    },
 )
 def create_delivery(
     data: DeliveryCreate,
@@ -55,11 +72,20 @@ def create_delivery(
     try:
         return service.create_delivery(data)
     except OrderNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
     except (OrderNotEligibleError, ActiveDeliveryExistsError) as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
     except OSError as exc:
-        raise HTTPException(status_code=503, detail="Delivery storage unavailable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Delivery storage unavailable",
+        ) from exc
 
 
 @router.get("/{delivery_id}", response_model=Delivery)
@@ -71,13 +97,25 @@ def get_delivery(
     try:
         delivery = service.get_delivery(delivery_id)
     except OSError as exc:
-        raise HTTPException(status_code=503, detail="Delivery storage unavailable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Delivery storage unavailable",
+        ) from exc
+
     if delivery is None:
-        raise HTTPException(status_code=404, detail="Delivery not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Delivery not found",
+        )
+
     return delivery
 
 
-@router.put("/{delivery_id}/driver", response_model=Delivery, responses=TRANSITION_ERRORS)
+@router.put(
+    "/{delivery_id}/driver",
+    response_model=Delivery,
+    responses=TRANSITION_ERRORS,
+)
 def assign_driver(
     delivery_id: DeliveryId,
     data: DriverAssignment,
@@ -87,14 +125,27 @@ def assign_driver(
     try:
         return service.assign_driver(delivery_id, data.driver_id)
     except DeliveryNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
     except InvalidDeliveryTransitionError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
     except OSError as exc:
-        raise HTTPException(status_code=503, detail="Delivery storage unavailable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Delivery storage unavailable",
+        ) from exc
 
 
-@router.patch("/{delivery_id}/status", response_model=Delivery, responses=TRANSITION_ERRORS)
+@router.patch(
+    "/{delivery_id}/status",
+    response_model=Delivery,
+    responses=TRANSITION_ERRORS,
+)
 def update_delivery_status(
     delivery_id: DeliveryId,
     data: DeliveryStatusUpdate,
@@ -104,8 +155,17 @@ def update_delivery_status(
     try:
         return service.update_status(delivery_id, data.status)
     except DeliveryNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
     except InvalidDeliveryTransitionError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
     except OSError as exc:
-        raise HTTPException(status_code=503, detail="Delivery storage unavailable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Delivery storage unavailable",
+        ) from exc

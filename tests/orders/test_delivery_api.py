@@ -1,3 +1,4 @@
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
@@ -106,6 +107,7 @@ def test_delivery_progress_drives_order_status_across_restart(
         for status in ["out_for_delivery", "delivered"]:
             assert client.patch(order_status_url, json={"status": status}, headers=owner).status_code == 409
             assert (orders_path.read_bytes(), delivery_path.read_bytes()) == before
+
         for status in ["out_for_delivery", "completed"]:
             assert client.patch(progress_url, json={"status": status}, headers=admin).status_code == 409
             assert (orders_path.read_bytes(), delivery_path.read_bytes()) == before
@@ -117,21 +119,26 @@ def test_delivery_progress_drives_order_status_across_restart(
 
     with TestClient(app) as restarted:
         assert restarted.get(delivery_url, headers=admin).json()["driver_id"] == 42
+
         dispatch = restarted.patch(progress_url, json={"status": "out_for_delivery"}, headers=admin)
         assert dispatch.status_code == 200
         assert restarted.get(customer_order_url, headers=customer).json()["status"] == "out_for_delivery"
+
         before = orders_path.read_bytes(), delivery_path.read_bytes()
         assert restarted.patch(order_status_url, json={"status": "delivered"}, headers=owner).status_code == 409
         assert (orders_path.read_bytes(), delivery_path.read_bytes()) == before
+
         completed = restarted.patch(progress_url, json={"status": "completed"}, headers=admin)
         assert completed.status_code == 200
         assert completed.json()["status"] == "completed"
 
     with TestClient(app) as restarted:
         assert restarted.get(delivery_url, headers=admin).json()["status"] == "completed"
+
         order_response = restarted.get(customer_order_url, headers=customer)
         assert order_response.json()["status"] == "delivered"
         assert "delivery_progress" not in order_response.json()
+
         completed_order = restarted.patch(order_status_url, json={"status": "completed"}, headers=owner)
         assert completed_order.status_code == 200
         assert restarted.get(delivery_url, headers=admin).json()["status"] == "completed"
@@ -153,12 +160,15 @@ def test_failed_delivery_update_keeps_both_states_consistent(
 
     headers = auth(9)
     order_url = f"/customers/1/orders/{order.id}"
+
     with TestClient(app) as client:
         creation = client.post("/deliveries", json={"order_id": order.id}, headers=headers)
         assert creation.status_code == 201
+
         delivery = creation.json()
         delivery_url = f"/deliveries/{delivery['id']}"
         progress_url = f"{delivery_url}/status"
+
         steps = [
             ("assign", "PUT", f"{delivery_url}/driver", {"driver_id": 42},
              ("pending", None, "ready"), ("pending", 42, "ready")),
@@ -167,6 +177,7 @@ def test_failed_delivery_update_keeps_both_states_consistent(
             ("complete", "PATCH", progress_url, {"status": "completed"},
              ("out_for_delivery", 42, "out_for_delivery"), ("completed", 42, "delivered")),
         ]
+
         for step in steps:
             name, method, url, body, previous, updated = step
             if name == failed_step:
@@ -174,10 +185,12 @@ def test_failed_delivery_update_keeps_both_states_consistent(
             assert client.request(method, url, json=body, headers=headers).status_code == 200
 
         before = orders_path.read_bytes(), delivery_path.read_bytes()
+
         with monkeypatch.context() as failure:
             failure.setattr(Path, "replace", fail_order_replace)
             response = client.request(method, url, json=body, headers=headers)
             assert response.status_code == 503
+
         assert (orders_path.read_bytes(), delivery_path.read_bytes()) == before
 
     def read_states(client):
