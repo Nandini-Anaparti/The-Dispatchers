@@ -25,14 +25,17 @@ from datetime import datetime, timezone
 from app.core.config import get_users_data_path
 from app.repositories.user_repository import UserRepository
 from app.schemas.cart import Cart, CartView
-from app.schemas.order import ALLOWED_TRANSITIONS, Order, OrderItem
+from app.schemas.order import Order, OrderItem, OrderStatus
 from app.services.customer_rules import require_active_customer
+from app.services.order_lifecycle import (
+    InvalidStatusTransitionError as InvalidStatusTransitionError,
+    require_order_transition,
+)
 
 
 class EmptyOrderError(Exception): pass
 class CartMismatchError(Exception): pass
 class OrderNotFoundError(Exception): pass
-class InvalidStatusTransitionError(Exception): pass
 class OrderNotCancellableError(Exception): pass
 
 
@@ -105,18 +108,18 @@ class OrderService:
         orders = self.order_repo.get_by_restaurant(restaurant_id)
         return sorted(orders, key=lambda o: (o.created_at, o.id), reverse=True)
 
-    def update_status(self, restaurant_id: int, order_id: int, new_status: str) -> Order:
-        order = self.order_repo.get_by_id(order_id)
-        # Staff of another restaurant get "not found", not someone else's order.
-        if order is None or order.restaurant_id != restaurant_id:
-            raise OrderNotFoundError()
-        if new_status not in ALLOWED_TRANSITIONS[order.status]:
-            raise InvalidStatusTransitionError(f"Cannot change status from {order.status} to {new_status}")
-        return self.order_repo.update_status(order_id, new_status)
+    def update_status(self, restaurant_id: int, order_id: int, new_status: OrderStatus) -> Order:
+        with self.order_repo.locked_order(order_id) as order:
+            # Staff of another restaurant get "not found", not someone else's order.
+            if order is None or order.restaurant_id != restaurant_id:
+                raise OrderNotFoundError()
+            require_order_transition(order.status, new_status)
+            return self.order_repo.update_status(order_id, new_status)
 
     def cancel_order(self, customer_id: int, order_id: int) -> Order:
         order = self.get_order(customer_id, order_id)  # checks customer + ownership
-        if order.status not in CUSTOMER_CANCELLABLE_STATUSES:
-            raise OrderNotCancellableError(f"Orders that are {order.status} cannot be cancelled")
-        # The order is kept, only its status changes, so it stays in the history.
-        return self.order_repo.update_status(order_id, "cancelled")
+        with self.order_repo.locked_order(order.id) as current:
+            if current.status not in CUSTOMER_CANCELLABLE_STATUSES:
+                raise OrderNotCancellableError(f"Orders that are {current.status} cannot be cancelled")
+            require_order_transition(current.status, "cancelled")
+            return self.order_repo.update_status(order_id, "cancelled")
