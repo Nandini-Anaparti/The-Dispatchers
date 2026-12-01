@@ -1,20 +1,35 @@
+
 from app.schemas.menu_item import MenuItem
+
 
 class MenuItemService:
     def __init__(self, menu_repository, restaurant_repository):
         self.menu_repository = menu_repository
         self.restaurant_repository = restaurant_repository
 
-    def get_menu_items(self, restaurant_id, name=None, max_price=None, is_available=None):
+    def require_restaurant(self, restaurant_id):
         restaurant = self.restaurant_repository.get_by_id(restaurant_id)
 
         if restaurant is None:
             raise RestaurantNotFoundError()
 
+    def get_menu_items(
+        self,
+        restaurant_id,
+        name=None,
+        max_price=None,
+        is_available=None,
+        include_inactive=False
+    ):
+        self.require_restaurant(restaurant_id)
+
         items = self.menu_repository.get_by_restaurant(restaurant_id)
         filtered_items = []
 
         for item in items:
+            if not include_inactive and not item.is_active:
+                continue
+
             if name is not None:
                 if name.lower() not in item.name.lower():
                     continue
@@ -32,26 +47,20 @@ class MenuItemService:
         return filtered_items
 
     def get_menu_item(self, restaurant_id, item_id):
-        restaurant = self.restaurant_repository.get_by_id(restaurant_id)
-
-        if restaurant is None:
-            raise RestaurantNotFoundError()
+        self.require_restaurant(restaurant_id)
 
         item = self.menu_repository.get_by_id(item_id)
 
-        if item is None:
+        if item is None or not item.is_active:
             raise MenuItemNotFoundError()
 
         if item.restaurant_id != restaurant_id:
             raise MenuItemNotFoundError()
 
         return item
-    
-    def add_menu_item(self, restaurant_id, new_item):
-        restaurant = self.restaurant_repository.get_by_id(restaurant_id)
 
-        if restaurant is None:
-            raise RestaurantNotFoundError()
+    def add_menu_item(self, restaurant_id, new_item):
+        self.require_restaurant(restaurant_id)
 
         items = self.menu_repository.get_all()
 
@@ -76,6 +85,11 @@ class MenuItemService:
         self.get_menu_item(restaurant_id, item_id)
 
         return self.menu_repository.update_item(item_id, updated_item)
+
+    def deactivate_menu_item(self, restaurant_id, item_id):
+        self.get_menu_item(restaurant_id, item_id)
+
+        return self.menu_repository.deactivate_item(item_id)
 
 class MenuItemNotFoundError(Exception):
     pass
