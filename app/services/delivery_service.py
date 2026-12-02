@@ -1,5 +1,7 @@
-
 """Business rules for delivery creation and status management."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from app.schemas.delivery import Delivery, DeliveryCreate
 from app.schemas.order import Order
@@ -55,16 +57,12 @@ class DeliveryService:
         return self._current_delivery(registered, order)
 
     def assign_driver(self, delivery_id: int, driver_id: int) -> Delivery:
-        registered = self._require_registered_delivery(delivery_id)
+        """Give a pending delivery a driver (agreed representation: a positive integer driver ID).
 
-        with self.order_repository.locked_order(registered.order_id) as order:
-            if order is None:
-                raise DeliveryNotFoundError(
-                    f"Order {registered.order_id} not found"
-                )
-
-            delivery = self._current_delivery(registered, order)
-
+        A pending delivery can be reassigned to another driver. Once the delivery is out
+        for delivery or completed, the driver can no longer change.
+        """
+        with self._locked_delivery(delivery_id) as (delivery, order):
             if (
                 delivery.status != "pending"
                 or not order_is_ready_for_delivery(order.status)
@@ -85,16 +83,7 @@ class DeliveryService:
             return updated
 
     def update_status(self, delivery_id: int, status: str) -> Delivery:
-        registered = self._require_registered_delivery(delivery_id)
-
-        with self.order_repository.locked_order(registered.order_id) as order:
-            if order is None:
-                raise DeliveryNotFoundError(
-                    f"Order {registered.order_id} not found"
-                )
-
-            delivery = self._current_delivery(registered, order)
-
+        with self._locked_delivery(delivery_id) as (delivery, order):
             if status == "out_for_delivery" and delivery.status == "pending":
                 if delivery.driver_id is None:
                     raise InvalidDeliveryTransitionError(
@@ -131,6 +120,23 @@ class DeliveryService:
 
             return updated
 
+    @contextmanager
+    def _locked_delivery(self, delivery_id: int) -> Iterator[tuple[Delivery, Order]]:
+        """Find a delivery and lock its order, so both are read and changed together.
+
+        Shared by every delivery change (assign, dispatch, complete) so the
+        lookup and the "order missing" rule live in one place.
+        """
+        registered = self._require_registered_delivery(delivery_id)
+
+        with self.order_repository.locked_order(registered.order_id) as order:
+            if order is None:
+                raise DeliveryNotFoundError(
+                    f"Order {registered.order_id} not found"
+                )
+
+            yield self._current_delivery(registered, order), order
+
     def _require_registered_delivery(self, delivery_id: int) -> Delivery:
         delivery = self.delivery_repository.get_by_id(delivery_id)
 
@@ -153,3 +159,4 @@ class DeliveryService:
                 return order.delivery_progress
 
         return registered
+    
