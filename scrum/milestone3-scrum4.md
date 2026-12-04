@@ -80,6 +80,7 @@ Five user stories in total:
 - [ ] Prepare the Milestone 3 scrum notes.
 - [ ] Add or verify regression and integration tests for her changes.
 - [ ] Review relevant Pull Requests and update documentation/provenance for her work.
+- Prepare the Docker demo and release packaging with Doménica.
 
 ### Doménica – Order Lifecycle, Delivery Creation, and Submission
 
@@ -87,6 +88,7 @@ Five user stories in total:
 - [ ] Complete delivery creation (#58).
 - [ ] Coordinate order/delivery integration with Ayah.
 - [ ] Coordinate the final submission.
+- Prepare the Docker demo and release packaging with Nandini.
 - [ ] Add or verify tests and make improvements identified through testing.
 
 ### Ayah – Delivery Management
@@ -171,8 +173,8 @@ All implementations must include test evidence. Where the tests or integration w
 
 | Team Member | Initial Responsibilities | Confirmed |
 |---|---|---|
-| Nandini Anaparti | Checkout hardening #148–#150, revenue report #152, scrum notes | [ ] |
-| Doménica Vizcaino Andrade | Order lifecycle #161–#163, delivery creation #58, submission coordination | [ ] |
+| Nandini Anaparti | Checkout hardening #148–#150, revenue report #152, scrum notes, Docker release with Doménica | [ ] |
+| Doménica Vizcaino Andrade | Order lifecycle #161–#163, delivery creation #58, Docker release with Nandini, submission coordination | [ ] |
 | Ayah Hamdona | Driver assignment #59, delivery retrieval #60, delivery progress #61, delivery completion #62 | [ ] |
 | Anjana Ratnala | Most-ordered items #153, order counts #154, end-to-end testing #155, documentation/release #156 | [ ] |
 
@@ -185,6 +187,7 @@ All implementations must include test evidence. Where the tests or integration w
 - The final milestone must include improvements to the existing system, not only new features. Every implementation should use integration and test evidence to identify problems and refactor where needed.
 - Nandini is responsible for checkout reliability, historical order integrity, revenue reporting, and scrum notes.
 - Doménica is responsible for order lifecycle integration, authorization, delivery creation, and submission coordination.
+- Nandini Anaparti and Doménica Vizcaino Andrade worked together on the Milestone 3 Docker setup and demo packaging. Doménica prepared the two-image demo package, and Nandini integrated the Docker setup into `main` through [PR #170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170).
 - Ayah is responsible for driver assignment, delivery retrieval, delivery progress, and completing deliveries.
 - Anjana is responsible for the remaining reporting stories, end-to-end testing, and final documentation/release.
 - Revenue by restaurant can be started independently.
