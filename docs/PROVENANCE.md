@@ -48,6 +48,28 @@ Copy this block for each new entry.
 - Validation: Ran the full pytest suite locally (267 passing), including tests that a menu price change before checkout changes the total, that the cart file stores no prices, that totals sent by a client are ignored, and that the cart view and checkout always show the same totals. The existing cart totals tests still pass unchanged after the refactor.
 - PR: [#129](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/129)
 
+### Milestone 3 (System Completion, Reliability & Release)
+
+#### Entry AY3
+- Student(s): Ayah Hamdona
+- Artifact: `app/schemas/delivery.py`, `app/services/delivery_service.py`, `tests/orders/test_delivery_assign_driver.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #59 assign a driver: give a pending delivery a valid driver ID, reject unknown deliveries and invalid driver IDs, block dispatch without a driver, and move the delivery lookup that assign, dispatch and complete all need into one shared place.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally, including tests for a valid assignment that survives a restart, reassignment while pending, invalid driver IDs returning 422 with nothing saved, unknown deliveries returning 404, no driver changes after dispatch, no dispatch without a driver, and admin-only access.
+- PR: [#168](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/168)
+
+#### Entry AY4
+- Student(s): Ayah Hamdona
+- Artifact: `app/api/routes/deliveries.py`, `app/api/routes/orders.py` (`GET /customers/{customer_id}/orders/{order_id}/delivery`), `app/repositories/delivery_repository.py`, `app/services/delivery_service.py`, `tests/orders/test_delivery_retrieve.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #60 retrieve delivery information: customers see the delivery ID, order ID, status and driver ID for their own order, and admins can retrieve a delivery by ID. Improvement: delivery errors are mapped to HTTP responses in one shared helper, a missing delivery is reported the same way by every delivery operation, and a damaged deliveries file returns a clear 503.
+- Influence: Used the generated implementation and tests, and followed its step-by-step instructions for the branch and pull request.
+- Validation: Ran the full pytest suite locally (425 passing), including tests for the customer and admin views, current driver and status after updates, an order with no delivery returning 404, another customer's order staying hidden, 401/403 access rules, retrieval leaving the data files unchanged, retrieval after a restart, and damaged storage returning 503.
+- PR: [#PR_NUMBER](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+
 ---
 
 ## Anjana Ratnala

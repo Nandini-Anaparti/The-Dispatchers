@@ -47,14 +47,26 @@ class DeliveryService:
 
             return self.delivery_repository.add_pending(data.order_id)
 
-    def get_delivery(self, delivery_id: int) -> Delivery | None:
-        registered = self.delivery_repository.get_by_id(delivery_id)
+    def get_delivery(self, delivery_id: int) -> Delivery:
+        """Return a delivery with its current progress, or raise DeliveryNotFoundError.
 
-        if registered is None:
-            return None
-
+        Uses the same lookup as assign, dispatch and complete, so a missing delivery
+        is reported the same way by every delivery operation.
+        """
+        registered = self._require_registered_delivery(delivery_id)
         order = self.order_repository.get_by_id(registered.order_id)
         return self._current_delivery(registered, order)
+
+    def get_delivery_for_order(self, order_id: int) -> Delivery:
+        """Return the delivery for an order (used by the customer's own-order view)."""
+        deliveries = self.delivery_repository.get_by_order(order_id)
+        if not deliveries:
+            raise DeliveryNotFoundError(f"Order {order_id} has no delivery yet")
+
+        latest = max(deliveries, key=lambda delivery: delivery.id)
+        order = self.order_repository.get_by_id(order_id)
+        return self._current_delivery(latest, order)
+
 
     def assign_driver(self, delivery_id: int, driver_id: int) -> Delivery:
         """Give a pending delivery a driver (agreed representation: a positive integer driver ID).
