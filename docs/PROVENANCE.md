@@ -220,6 +220,30 @@ Copy this block for each new entry.
 - Validation: Ran the full pytest suite locally, including the integrated Customer -> Restaurant -> Menu -> Cart -> Checkout -> Order test (register, log in, browse, add to cart, check out, retrieve the order, restart), plus price-change revalidation, an unavailable item blocking checkout with the cart kept, an empty cart, a deactivated customer, another customer's cart, and no token.
 - PR: [#143](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/143)
 
+
+### Milestone 3 (System Completion, Reliability & Release)
+
+#### Entry A14
+- Student(s): Anjana Ratnala
+- Artifact: `app/services/report_service.py`, `app/api/routes/reports.py`, `app/schemas/report.py`, `tests/test_reports.py`, `docs/milestone3/REPORTING_RULES.md`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: Add the most-ordered items and order counts by status reports, and refactor the revenue report into one shared `ReportService` so all three reports use the same duplicate-safe order reading.
+- Influence: Used the generated implementation and tests; reporting and tie-breaking rules were chosen by the team and documented.
+- Validation: Ran the full pytest suite locally (417 passing), including ranking, documented tie-breaking, the cancelled-order exclusion, snapshot names after a menu rename, empty datasets, duplicate records, admin-only access, a corrupt order file returning 503, and an unchanged orders file after every report.
+- PR: [#169](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/169)
+
+#### Entry A15
+- Student(s): Anjana Ratnala
+- Artifact: `tests/test_m3_end_to_end.py`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: Automated end-to-end test of Customer -> Restaurant/Menu -> Cart -> Checkout -> Order -> Delivery -> Completion -> Reports, plus the M3 exception scenarios.
+- Influence: Used the generated tests.
+- Validation: All four scenarios pass through the real API with temporary JSON files: standard fulfillment, unavailable item, price and address changes, and cancellation with invalid transitions.
+- PR: [#169](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/169)
+
+
 ---
 
 ## Nandini Anaparti
