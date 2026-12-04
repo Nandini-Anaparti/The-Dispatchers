@@ -78,7 +78,7 @@ Copy this block for each new entry.
 - Purpose: #61 update delivery progress: dispatch an assigned delivery, keep the order status in step with it, and reject skipped, repeated, backwards or unknown changes. Improvement: the allowed delivery changes are now one table instead of an if/elif chain.
 - Influence: Used the generated implementation and tests.
 - Validation: Ran the full pytest suite locally (445 passing), including tests that dispatch moves the delivery and its order together and survives a restart, that dispatch without a driver is rejected, that steps cannot be skipped, repeated or reversed, that unknown statuses return 422, 401/403/404 access rules, that every rejected request leaves the data files unchanged, and that each table entry is accepted by the order lifecycle rules.
-- PR: [#PR_NUMBER](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+- PR: [#173](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
 
 ---
 
