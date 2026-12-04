@@ -89,6 +89,15 @@ def create_delivery(
     return call(lambda: service.create_delivery(data))
 
 
+@router.get("/order/{order_id}", response_model=Delivery)
+def get_delivery_for_order(
+    order_id: Annotated[int, Path(gt=0, description="ID of the order")],
+    service: DeliveryService = Depends(get_delivery_service),
+) -> Delivery:
+    """Retrieve the current delivery for an order (used by the admin orders page)."""
+    return call(lambda: service.get_delivery_for_order(order_id))
+
+
 @router.get("/{delivery_id}", response_model=Delivery)
 def get_delivery(
     delivery_id: DeliveryId,
