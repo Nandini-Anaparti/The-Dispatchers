@@ -5,6 +5,8 @@ const pages = [
     { name: "Restaurants", url: "/", ready: true, roles: ["guest", "customer", "restaurant owner", "admin"] },
     { name: "Manage Restaurants", url: "/frontend/manage.html", ready: true, roles: ["restaurant owner", "admin"] },
     { name: "Manage Menu", url: "/frontend/menu-management.html", ready: true, roles: ["restaurant owner", "admin"] },
+    { name: "Restaurant Orders", url: "/frontend/restaurant-orders.html", ready: true, roles: ["restaurant owner", "admin"] },
+    { name: "Reports", url: "/frontend/reports.html", ready: true, roles: ["admin"] },
     { name: "Login", url: "/frontend/login.html", ready: true, roles: ["guest"] },
     { name: "Register", url: "/frontend/register.html", ready: true, roles: ["guest"] },
     { name: "My Account", url: "/frontend/account.html", ready: true, roles: ["customer"] },

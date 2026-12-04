@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Restaurant Orders | The Dispatchers</title>
+
+    <link rel="stylesheet" href="/frontend/styles.css">
+    <script src="/frontend/navbar.js" defer></script>
+    <script src="/frontend/staff.js" defer></script>
+    <script src="/frontend/restaurant-orders.js" defer></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <a class="brand" href="/">The Dispatchers</a>
+        <span>Restaurant orders and deliveries</span>
+    </header>
+
+    <nav id="site-nav" aria-label="Main navigation"></nav>
+
+    <p id="access-message" role="status" style="padding: 24px;">
+        Checking account permissions...
+    </p>
+
+    <main id="orders-content" hidden>
+        <h1>Restaurant Orders</h1>
+        <p id="role-hint"></p>
+
+        <p id="error" class="error" role="alert"></p>
+        <p id="success" class="success" role="status"></p>
+
+        <section class="staff-toolbar">
+            <label for="restaurant-select">Restaurant</label>
+            <select id="restaurant-select"></select>
+            <button type="button" id="refresh-button">Refresh</button>
+        </section>
+
+        <p id="empty-message" hidden>This restaurant has no orders yet.</p>
+        <div id="order-list" class="staff-list"></div>
+    </main>
+</body>
+</html>

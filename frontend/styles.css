@@ -268,3 +268,127 @@ footer {
             font-size: 14px;
         }
 }
+
+/* Staff pages: restaurant orders, deliveries and reports */
+.success {
+    color: #27633c;
+}
+
+.staff-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    flex-wrap: wrap;
+    margin: 16px 0;
+}
+
+.staff-list {
+    display: grid;
+    gap: 16px;
+}
+
+.staff-card,
+.report-section {
+    background: #ffffff;
+    border: 1px solid #f3e5db;
+    border-radius: 8px;
+    padding: 16px 20px;
+}
+
+.staff-card h2 {
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.staff-card p {
+    margin: 4px 0;
+    color: #62574f;
+}
+
+.staff-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.staff-actions input {
+    width: 120px;
+}
+
+button.secondary {
+    background: #ffffff;
+    color: #a83e16;
+    border: 1px solid #a83e16;
+}
+
+.delivery-panel {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed #f3e5db;
+}
+
+.delivery-panel h3 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+}
+
+.status-badge {
+    font-size: 0.8rem;
+    font-weight: normal;
+    text-transform: capitalize;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #f3e5db;
+    color: #242424;
+}
+
+.status-ready,
+.status-out_for_delivery {
+    background: #fde8c8;
+}
+
+.status-delivered,
+.status-completed {
+    background: #d9efdf;
+    color: #27633c;
+}
+
+.status-cancelled {
+    background: #eeeeee;
+    color: #62574f;
+}
+
+.report-section {
+    margin-top: 20px;
+}
+
+.report-section h2 {
+    margin-top: 0;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #f3e5db;
+    text-transform: capitalize;
+}
+
+.report-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-empty,
+.report-note {
+    color: #62574f;
+}
