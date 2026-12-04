@@ -48,6 +48,57 @@ Copy this block for each new entry.
 - Validation: Ran the full pytest suite locally (267 passing), including tests that a menu price change before checkout changes the total, that the cart file stores no prices, that totals sent by a client are ignored, and that the cart view and checkout always show the same totals. The existing cart totals tests still pass unchanged after the refactor.
 - PR: [#129](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/129)
 
+### Milestone 3 (System Completion, Reliability & Release)
+
+#### Entry AY3
+- Student(s): Ayah Hamdona
+- Artifact: `app/schemas/delivery.py`, `app/services/delivery_service.py`, `tests/orders/test_delivery_assign_driver.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #59 assign a driver: give a pending delivery a valid driver ID, reject unknown deliveries and invalid driver IDs, block dispatch without a driver, and move the delivery lookup that assign, dispatch and complete all need into one shared place.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally, including tests for a valid assignment that survives a restart, reassignment while pending, invalid driver IDs returning 422 with nothing saved, unknown deliveries returning 404, no driver changes after dispatch, no dispatch without a driver, and admin-only access.
+- PR: [#168](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/168)
+
+#### Entry AY4
+- Student(s): Ayah Hamdona
+- Artifact: `app/api/routes/deliveries.py`, `app/api/routes/orders.py` (`GET /customers/{customer_id}/orders/{order_id}/delivery`), `app/repositories/delivery_repository.py`, `app/services/delivery_service.py`, `tests/orders/test_delivery_retrieve.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #60 retrieve delivery information: customers see the delivery ID, order ID, status and driver ID for their own order, and admins can retrieve a delivery by ID. Improvement: delivery errors are mapped to HTTP responses in one shared helper, a missing delivery is reported the same way by every delivery operation, and a damaged deliveries file returns a clear 503.
+- Influence: Used the generated implementation and tests, and followed its step-by-step instructions for the branch and pull request.
+- Validation: Ran the full pytest suite locally (425 passing), including tests for the customer and admin views, current driver and status after updates, an order with no delivery returning 404, another customer's order staying hidden, 401/403 access rules, retrieval leaving the data files unchanged, retrieval after a restart, and damaged storage returning 503.
+- PR: [#172](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/172)
+
+#### Entry AY5
+- Student(s): Ayah Hamdona
+- Artifact: `app/services/delivery_service.py` (`DELIVERY_TRANSITIONS`, `update_status`), `tests/orders/test_delivery_progress.py`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: #61 update delivery progress: dispatch an assigned delivery, keep the order status in step with it, and reject skipped, repeated, backwards or unknown changes. Improvement: the allowed delivery changes are now one table instead of an if/elif chain.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally (445 passing), including tests that dispatch moves the delivery and its order together and survives a restart, that dispatch without a driver is rejected, that steps cannot be skipped, repeated or reversed, that unknown statuses return 422, 401/403/404 access rules, that every rejected request leaves the data files unchanged, and that each table entry is accepted by the order lifecycle rules.
+- PR: [#173](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/173)
+
+#### Entry AY6
+- Student(s): Ayah Hamdona
+- Artifact: `app/services/delivery_service.py` (`update_status`), `tests/orders/test_delivery_complete.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #62 complete a delivery: mark an out-for-delivery delivery completed, deliver its order, and reject repeated, early or unauthorised completion. Improvement: completing an already completed delivery now returns a clear "Delivery is already completed" message.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally (459 passing), including tests that completion delivers the order and survives a restart, that the customer sees the completed delivery and their ordered items are unchanged, that a pending delivery cannot be completed, that a completed delivery cannot change driver or go back, that the order cannot be delivered without the delivery, 401/403/404/409 responses, and that every rejected request leaves the data files unchanged.
+- PR: [#174](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/174)
+
+#### Entry AY7
+- Student(s): Ayah Hamdona
+- Artifact: `frontend/orders.js`, `tests/test_orders_frontend.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: Customer Orders page: show the delivery status and driver for an order that is ready or later, and let a customer cancel an order that is still placed, using the existing customer delivery and cancel endpoints.
+- Influence: Used the generated script changes and tests.
+- Validation: Ran the full pytest suite locally (488 passing). Checked in a browser as a customer that delivery lines show for ready, out-for-delivery and delivered orders, that the Cancel button appears only on placed orders, and that cancelling updates the order to Cancelled with a confirmation message.
+- PR: [#180](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/180)
 ---
 
 ## Anjana Ratnala
@@ -187,6 +238,30 @@ Copy this block for each new entry.
 - Influence: Used the generated implementation and tests.
 - Validation: Ran the full pytest suite locally, including the integrated Customer -> Restaurant -> Menu -> Cart -> Checkout -> Order test (register, log in, browse, add to cart, check out, retrieve the order, restart), plus price-change revalidation, an unavailable item blocking checkout with the cart kept, an empty cart, a deactivated customer, another customer's cart, and no token.
 - PR: [#143](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/143)
+
+
+### Milestone 3 (System Completion, Reliability & Release)
+
+#### Entry A14
+- Student(s): Anjana Ratnala
+- Artifact: `app/services/report_service.py`, `app/api/routes/reports.py`, `app/schemas/report.py`, `tests/test_reports.py`, `docs/milestone3/REPORTING_RULES.md`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: Add the most-ordered items and order counts by status reports, and refactor the revenue report into one shared `ReportService` so all three reports use the same duplicate-safe order reading.
+- Influence: Used the generated implementation and tests; reporting and tie-breaking rules were chosen by the team and documented.
+- Validation: Ran the full pytest suite locally (417 passing), including ranking, documented tie-breaking, the cancelled-order exclusion, snapshot names after a menu rename, empty datasets, duplicate records, admin-only access, a corrupt order file returning 503, and an unchanged orders file after every report.
+- PR: [#169](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/169)
+
+#### Entry A15
+- Student(s): Anjana Ratnala
+- Artifact: `tests/test_m3_end_to_end.py`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: Automated end-to-end test of Customer -> Restaurant/Menu -> Cart -> Checkout -> Order -> Delivery -> Completion -> Reports, plus the M3 exception scenarios.
+- Influence: Used the generated tests.
+- Validation: All four scenarios pass through the real API with temporary JSON files: standard fulfillment, unavailable item, price and address changes, and cancellation with invalid transitions.
+- PR: [#169](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/169)
+
 
 ---
 

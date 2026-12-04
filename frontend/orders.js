@@ -16,8 +16,63 @@ function orderElement(tag, text) {
     element.textContent = text;
     return element;
 }
+// Statuses from which an order can have a delivery (the order is ready or later).
+const deliveryStatuses = ["ready", "out_for_delivery", "delivered", "completed"];
 
-function renderOrder(order) {
+function deliveryText(delivery) {
+    const status = delivery.status[0].toUpperCase() + delivery.status.slice(1).replaceAll("_", " ");
+    const driver = delivery.driver_id === null ? "no driver yet" : "driver #" + delivery.driver_id;
+    return "Delivery: " + status + " · " + driver;
+}
+
+async function showDelivery(order, line, headers) {
+    try {
+        const response = await fetch(
+            `/customers/${order.customer_id}/orders/${order.id}/delivery`,
+            { headers }
+        );
+        if (response.status === 404) {
+            line.textContent = "Delivery: not arranged yet";
+            return;
+        }
+        if (!response.ok) {
+            throw new Error("Delivery request failed");
+        }
+        line.textContent = deliveryText(await response.json());
+    } catch {
+        line.textContent = "Delivery details are unavailable right now.";
+    }
+}
+
+async function cancelOrder(order, headers) {
+    if (!window.confirm("Cancel order #" + order.id + "? This cannot be undone.")) {
+        return;
+    }
+    orderHistoryError.textContent = "";
+    try {
+        const response = await fetch(
+            `/customers/${order.customer_id}/orders/${order.id}/cancel`,
+            { method: "POST", headers }
+        );
+        if (!response.ok) {
+            orderHistoryError.textContent = response.status === 409
+                ? "Order #" + order.id + " can no longer be cancelled."
+                : response.status === 401
+                    ? "Your login has expired. Please sign in again."
+                    : "Could not cancel order #" + order.id + ".";
+            if (response.status === 409) {
+                await loadOrderHistory();
+            }
+            return;
+        }
+        await loadOrderHistory();
+        orderHistoryStatus.textContent = "Order #" + order.id + " was cancelled.";
+    } catch {
+        orderHistoryError.textContent = "Could not cancel the order. Try again.";
+    }
+}
+
+function renderOrder(order, headers) {
     const card = document.createElement("article");
     card.className = "restaurant-card";
     const date = orderElement("time", orderDateFormat.format(new Date(order.created_at)));
@@ -48,6 +103,19 @@ function renderOrder(order) {
     card.append(orderElement("h2", "Order #" + order.id), date,
         orderElement("p", "Restaurant #" + order.restaurant_id),
         orderElement("p", status), total, details);
+    if (deliveryStatuses.includes(order.status)) {
+        const line = orderElement("p", "Loading delivery…");
+        line.className = "order-delivery";
+        card.append(line);
+        showDelivery(order, line, headers);
+    }
+    if (order.status === "placed") {
+        const cancel = orderElement("button", "Cancel order");
+        cancel.type = "button";
+        cancel.className = "secondary";
+        cancel.addEventListener("click", () => cancelOrder(order, headers));
+        card.append(cancel);
+    }
     return card;
 }
 
@@ -95,8 +163,7 @@ async function loadOrderHistory() {
         }
 
         const orders = await response.json();
-        orderHistory.replaceChildren(...orders.map(renderOrder));
-        if (orders.length === 0) {
+        orderHistory.replaceChildren(...orders.map(order => renderOrder(order, headers)));        if (orders.length === 0) {
             orderHistoryStatus.textContent = "You haven't placed any orders yet.";
             return;
         }

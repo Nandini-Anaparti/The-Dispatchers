@@ -27,6 +27,12 @@ class DeliveryNotFoundError(Exception):
 class InvalidDeliveryTransitionError(Exception):
     pass
 
+# Every allowed delivery change, and the order status the order moves to with it.
+# A change that is not listed here is rejected, so there is one place to read the rules.
+DELIVERY_TRANSITIONS = {
+    ("pending", "out_for_delivery"): "out_for_delivery",
+    ("out_for_delivery", "completed"): "delivered",
+}
 
 class DeliveryService:
     def __init__(self, delivery_repository, order_repository):
@@ -47,14 +53,26 @@ class DeliveryService:
 
             return self.delivery_repository.add_pending(data.order_id)
 
-    def get_delivery(self, delivery_id: int) -> Delivery | None:
-        registered = self.delivery_repository.get_by_id(delivery_id)
+    def get_delivery(self, delivery_id: int) -> Delivery:
+        """Return a delivery with its current progress, or raise DeliveryNotFoundError.
 
-        if registered is None:
-            return None
-
+        Uses the same lookup as assign, dispatch and complete, so a missing delivery
+        is reported the same way by every delivery operation.
+        """
+        registered = self._require_registered_delivery(delivery_id)
         order = self.order_repository.get_by_id(registered.order_id)
         return self._current_delivery(registered, order)
+
+    def get_delivery_for_order(self, order_id: int) -> Delivery:
+        """Return the delivery for an order (used by the customer's own-order view)."""
+        deliveries = self.delivery_repository.get_by_order(order_id)
+        if not deliveries:
+            raise DeliveryNotFoundError(f"Order {order_id} has no delivery yet")
+
+        latest = max(deliveries, key=lambda delivery: delivery.id)
+        order = self.order_repository.get_by_id(order_id)
+        return self._current_delivery(latest, order)
+
 
     def assign_driver(self, delivery_id: int, driver_id: int) -> Delivery:
         """Give a pending delivery a driver (agreed representation: a positive integer driver ID).
@@ -84,20 +102,20 @@ class DeliveryService:
 
     def update_status(self, delivery_id: int, status: str) -> Delivery:
         with self._locked_delivery(delivery_id) as (delivery, order):
-            if status == "out_for_delivery" and delivery.status == "pending":
-                if delivery.driver_id is None:
-                    raise InvalidDeliveryTransitionError(
-                        "Assign a driver before dispatch"
-                    )
+            if delivery.status == "completed":
+                raise InvalidDeliveryTransitionError(
+                    "Delivery is already completed"
+                )
+            order_status = DELIVERY_TRANSITIONS.get((delivery.status, status))
 
-                order_status = "out_for_delivery"
-
-            elif status == "completed" and delivery.status == "out_for_delivery":
-                order_status = "delivered"
-
-            else:
+            if order_status is None:
                 raise InvalidDeliveryTransitionError(
                     f"Cannot change delivery status from {delivery.status} to {status}"
+                )
+
+            if status == "out_for_delivery" and delivery.driver_id is None:
+                raise InvalidDeliveryTransitionError(
+                    "Assign a driver before dispatch"
                 )
 
             try:
