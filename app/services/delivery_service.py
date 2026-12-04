@@ -102,6 +102,10 @@ class DeliveryService:
 
     def update_status(self, delivery_id: int, status: str) -> Delivery:
         with self._locked_delivery(delivery_id) as (delivery, order):
+            if delivery.status == "completed":
+                raise InvalidDeliveryTransitionError(
+                    "Delivery is already completed"
+                )
             order_status = DELIVERY_TRANSITIONS.get((delivery.status, status))
 
             if order_status is None:

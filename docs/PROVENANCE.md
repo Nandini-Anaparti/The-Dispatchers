@@ -68,7 +68,7 @@ Copy this block for each new entry.
 - Purpose: #60 retrieve delivery information: customers see the delivery ID, order ID, status and driver ID for their own order, and admins can retrieve a delivery by ID. Improvement: delivery errors are mapped to HTTP responses in one shared helper, a missing delivery is reported the same way by every delivery operation, and a damaged deliveries file returns a clear 503.
 - Influence: Used the generated implementation and tests, and followed its step-by-step instructions for the branch and pull request.
 - Validation: Ran the full pytest suite locally (425 passing), including tests for the customer and admin views, current driver and status after updates, an order with no delivery returning 404, another customer's order staying hidden, 401/403 access rules, retrieval leaving the data files unchanged, retrieval after a restart, and damaged storage returning 503.
-- PR: [#172](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+- PR: [#172](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/#172)
 
 #### Entry AY5
 - Student(s): Ayah Hamdona
@@ -78,8 +78,17 @@ Copy this block for each new entry.
 - Purpose: #61 update delivery progress: dispatch an assigned delivery, keep the order status in step with it, and reject skipped, repeated, backwards or unknown changes. Improvement: the allowed delivery changes are now one table instead of an if/elif chain.
 - Influence: Used the generated implementation and tests.
 - Validation: Ran the full pytest suite locally (445 passing), including tests that dispatch moves the delivery and its order together and survives a restart, that dispatch without a driver is rejected, that steps cannot be skipped, repeated or reversed, that unknown statuses return 422, 401/403/404 access rules, that every rejected request leaves the data files unchanged, and that each table entry is accepted by the order lifecycle rules.
-- PR: [#173](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+- PR: [#173](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/#173)
 
+#### Entry AY6
+- Student(s): Ayah Hamdona
+- Artifact: `app/services/delivery_service.py` (`update_status`), `tests/orders/test_delivery_complete.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: #62 complete a delivery: mark an out-for-delivery delivery completed, deliver its order, and reject repeated, early or unauthorised completion. Improvement: completing an already completed delivery now returns a clear "Delivery is already completed" message.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally (459 passing), including tests that completion delivers the order and survives a restart, that the customer sees the completed delivery and their ordered items are unchanged, that a pending delivery cannot be completed, that a completed delivery cannot change driver or go back, that the order cannot be delivered without the delivery, 401/403/404/409 responses, and that every rejected request leaves the data files unchanged.
+- PR: [#174](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/#174)
 ---
 
 ## Anjana Ratnala
