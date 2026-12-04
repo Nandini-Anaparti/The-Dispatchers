@@ -68,7 +68,7 @@ Copy this block for each new entry.
 - Purpose: #60 retrieve delivery information: customers see the delivery ID, order ID, status and driver ID for their own order, and admins can retrieve a delivery by ID. Improvement: delivery errors are mapped to HTTP responses in one shared helper, a missing delivery is reported the same way by every delivery operation, and a damaged deliveries file returns a clear 503.
 - Influence: Used the generated implementation and tests, and followed its step-by-step instructions for the branch and pull request.
 - Validation: Ran the full pytest suite locally (425 passing), including tests for the customer and admin views, current driver and status after updates, an order with no delivery returning 404, another customer's order staying hidden, 401/403 access rules, retrieval leaving the data files unchanged, retrieval after a restart, and damaged storage returning 503.
-- PR: [#PR_NUMBER](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+- PR: [#172](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
 
 ---
 
