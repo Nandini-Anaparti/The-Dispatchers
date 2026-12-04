@@ -27,6 +27,12 @@ class DeliveryNotFoundError(Exception):
 class InvalidDeliveryTransitionError(Exception):
     pass
 
+# Every allowed delivery change, and the order status the order moves to with it.
+# A change that is not listed here is rejected, so there is one place to read the rules.
+DELIVERY_TRANSITIONS = {
+    ("pending", "out_for_delivery"): "out_for_delivery",
+    ("out_for_delivery", "completed"): "delivered",
+}
 
 class DeliveryService:
     def __init__(self, delivery_repository, order_repository):
@@ -96,20 +102,16 @@ class DeliveryService:
 
     def update_status(self, delivery_id: int, status: str) -> Delivery:
         with self._locked_delivery(delivery_id) as (delivery, order):
-            if status == "out_for_delivery" and delivery.status == "pending":
-                if delivery.driver_id is None:
-                    raise InvalidDeliveryTransitionError(
-                        "Assign a driver before dispatch"
-                    )
+            order_status = DELIVERY_TRANSITIONS.get((delivery.status, status))
 
-                order_status = "out_for_delivery"
-
-            elif status == "completed" and delivery.status == "out_for_delivery":
-                order_status = "delivered"
-
-            else:
+            if order_status is None:
                 raise InvalidDeliveryTransitionError(
                     f"Cannot change delivery status from {delivery.status} to {status}"
+                )
+
+            if status == "out_for_delivery" and delivery.driver_id is None:
+                raise InvalidDeliveryTransitionError(
+                    "Assign a driver before dispatch"
                 )
 
             try:

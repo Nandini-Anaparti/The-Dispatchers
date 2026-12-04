@@ -70,6 +70,16 @@ Copy this block for each new entry.
 - Validation: Ran the full pytest suite locally (425 passing), including tests for the customer and admin views, current driver and status after updates, an order with no delivery returning 404, another customer's order staying hidden, 401/403 access rules, retrieval leaving the data files unchanged, retrieval after a restart, and damaged storage returning 503.
 - PR: [#172](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
 
+#### Entry AY5
+- Student(s): Ayah Hamdona
+- Artifact: `app/services/delivery_service.py` (`DELIVERY_TRANSITIONS`, `update_status`), `tests/orders/test_delivery_progress.py`
+- Label: AI-ASSISTED
+- AI tool: Claude
+- Purpose: #61 update delivery progress: dispatch an assigned delivery, keep the order status in step with it, and reject skipped, repeated, backwards or unknown changes. Improvement: the allowed delivery changes are now one table instead of an if/elif chain.
+- Influence: Used the generated implementation and tests.
+- Validation: Ran the full pytest suite locally (445 passing), including tests that dispatch moves the delivery and its order together and survives a restart, that dispatch without a driver is rejected, that steps cannot be skipped, repeated or reversed, that unknown statuses return 422, 401/403/404 access rules, that every rejected request leaves the data files unchanged, and that each table entry is accepted by the order lifecycle rules.
+- PR: [#173](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+
 ---
 
 ## Anjana Ratnala
