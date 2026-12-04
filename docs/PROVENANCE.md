@@ -98,7 +98,7 @@ Copy this block for each new entry.
 - Purpose: Customer Orders page: show the delivery status and driver for an order that is ready or later, and let a customer cancel an order that is still placed, using the existing customer delivery and cancel endpoints.
 - Influence: Used the generated script changes and tests.
 - Validation: Ran the full pytest suite locally (488 passing). Checked in a browser as a customer that delivery lines show for ready, out-for-delivery and delivered orders, that the Cancel button appears only on placed orders, and that cancelling updates the order to Cancelled with a confirmation message.
-- PR: [#PR_NUMBER](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
+- PR: [#180](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/180)
 ---
 
 ## Anjana Ratnala
