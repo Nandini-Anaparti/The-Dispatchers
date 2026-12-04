@@ -474,6 +474,19 @@ Run the order tests using:
 ```bash
 python -m pytest tests/orders/ -v
 ```
+## Delivery Management
+
+Deliveries are managed by admins. A delivery is created for an order that is `ready`, gets a driver, goes out for delivery, and is then completed, which marks its order `delivered`. Customers can see the delivery for their own order.
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/deliveries` | Admin | Create a pending delivery for a ready order (`{"order_id": 1}`) |
+| GET | `/deliveries/{delivery_id}` | Admin | Retrieve a delivery: ID, order ID, status and driver ID |
+| PUT | `/deliveries/{delivery_id}/driver` | Admin | Assign a driver (`{"driver_id": 7}`) while the delivery is pending |
+| PATCH | `/deliveries/{delivery_id}/status` | Admin | Move the delivery to `out_for_delivery` (needs a driver), then `completed` |
+| GET | `/customers/{customer_id}/orders/{order_id}/delivery` | The order's customer | See the delivery for their own order |
+
+Delivery status moves in one direction only: `pending` -> `out_for_delivery` -> `completed`. The allowed changes are in one table, `DELIVERY_TRANSITIONS`, in `app/services/delivery_service.py`. Anything else returns `409`, an unknown delivery returns `404`, a bad driver ID returns `422`, and a rejected request saves nothing. The order status follows the delivery (`out_for_delivery`, then `delivered`), and both are saved together so they can never disagree. Deliveries are stored in `data/deliveries.json` (set `DELIVERIES_DATA_PATH` to use another file). Tests are in `tests/orders/test_delivery_*.py`.
 
 ## Data and Configuration
 
