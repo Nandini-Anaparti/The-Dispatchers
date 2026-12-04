@@ -483,3 +483,25 @@ Copy this block for each new entry.
 - Influence: Codex reconciled the README and provenance with merged PRs, traced a browser checkout failure to the cart loader, and updated the loader and its regression check.
 - Validation: With isolated JSON data, headless Chrome verified registration, login, restaurant and menu browsing, adding an item, updating its quantity, and displaying the saved order after checkout.
 - PR: Audit changes are local. Related implementation: [#137](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/137) and [#143](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/143).
+
+### Milestone 3 (System Completion, Reliability & Release)
+
+#### Order Lifecycle, Authorization, and Delivery Creation Review
+- Student(s): Domenica Vizcaino Andrade
+- Artifact: Delivery creation, order lifecycle and authorization changes, and regression tests for #58 and #161–#163
+- Label: AI-ASSISTED
+- AI tool: Codex
+- Purpose: Check the merged work against the Milestone 3 acceptance criteria and collect validation evidence for submission.
+- Influence: Codex matched the stories to the merged changes and tests for delivery eligibility, duplicate prevention, permissions, invalid transitions, failed writes, and persistence after a restart. It also identified that #58 was still open on GitHub.
+- Validation: All 483 tests passed locally, and [GitHub Actions passed on the audited main commit](https://github.com/Nandini-Anaparti/The-Dispatchers/actions/runs/47437363406).
+- PR: Related implementation [#81](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/81), [#164](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/164), [#165](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/165), and [#166](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/166).
+
+#### Docker Release and Scrum Documentation Review
+- Student(s): Domenica Vizcaino Andrade
+- Artifact: Milestone 3 Docker demo package, `release/package.py`, and `scrum/milestone3-scrum4.md`
+- Label: AI-ASSISTED
+- AI tool: Codex
+- Purpose: Check the Docker handoff and document the shared Docker contribution with Nandini Anaparti.
+- Influence: Codex compared the existing ZIP with the merged source, identified an outdated Compose path in the packager, and drafted the Scrum 4 attribution and this provenance entry.
+- Validation: The ZIP file list confirms that the merged staff order and reporting pages are missing. The packager references `compose.demo.yaml`, while the merged source contains `compose.yaml`. A smoke test of a rebuilt package remains pending.
+- PR: Related Docker integration [#170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170). Scrum and provenance edits are local.
