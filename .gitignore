@@ -219,3 +219,6 @@ __marimo__/
 
 .vs
 /source
+release/demo.env
+*.tar
+dist/release/demo.env
