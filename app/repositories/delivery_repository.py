@@ -13,6 +13,10 @@ class ActiveDeliveryExistsError(Exception):
     pass
 
 
+class DeliveryDataError(Exception):
+    """deliveries.json exists but is not a valid list of deliveries."""
+
+
 class DeliveryRepository:
     def __init__(self, data_path):
         self.data_path = Path(data_path)
@@ -23,8 +27,16 @@ class DeliveryRepository:
                 records = json.load(file)
         except FileNotFoundError:
             return []
+        except json.JSONDecodeError as exc:
+            raise DeliveryDataError(f"{self.data_path.name} is not valid JSON") from exc
 
-        return [Delivery(**record) for record in records]
+        # A damaged file must give a clear storage error, not crash the request.
+        if not isinstance(records, list):
+            raise DeliveryDataError(f"{self.data_path.name} must contain a JSON list")
+        try:
+            return [Delivery(**record) for record in records]
+        except (TypeError, ValueError) as exc:
+            raise DeliveryDataError(f"{self.data_path.name} has an invalid delivery record") from exc
 
     def get_by_id(self, delivery_id: int) -> Delivery | None:
         for delivery in self.get_all():
