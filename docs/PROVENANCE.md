@@ -89,6 +89,16 @@ Copy this block for each new entry.
 - Influence: Used the generated implementation and tests.
 - Validation: Ran the full pytest suite locally (459 passing), including tests that completion delivers the order and survives a restart, that the customer sees the completed delivery and their ordered items are unchanged, that a pending delivery cannot be completed, that a completed delivery cannot change driver or go back, that the order cannot be delivered without the delivery, 401/403/404/409 responses, and that every rejected request leaves the data files unchanged.
 - PR: [#174](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/174)
+
+#### Entry AY7
+- Student(s): Ayah Hamdona
+- Artifact: `frontend/orders.js`, `tests/test_orders_frontend.py`
+- Label: AI-GENERATED
+- AI tool: Claude
+- Purpose: Customer Orders page: show the delivery status and driver for an order that is ready or later, and let a customer cancel an order that is still placed, using the existing customer delivery and cancel endpoints.
+- Influence: Used the generated script changes and tests.
+- Validation: Ran the full pytest suite locally (488 passing). Checked in a browser as a customer that delivery lines show for ready, out-for-delivery and delivered orders, that the Cancel button appears only on placed orders, and that cancelling updates the order to Cancelled with a confirmation message.
+- PR: [#PR_NUMBER](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/PR_NUMBER)
 ---
 
 ## Anjana Ratnala
