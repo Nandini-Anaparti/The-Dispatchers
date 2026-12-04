@@ -476,7 +476,9 @@ python -m pytest tests/orders/ -v
 ```
 ## Delivery Management
 
-Deliveries are managed by admins. A delivery is created for an order that is `ready`, gets a driver, goes out for delivery, and is then completed, which marks its order `delivered`. Customers can see the delivery for their own order.
+Admins manage deliveries. Restaurant owners can update orders for restaurants they manage, and customers can view their own orders and deliveries.
+
+Only a `ready` order can enter delivery. Creating a delivery for an unknown order returns `404`. An ineligible order or an order with an active delivery returns `409`. Cancelled and completed orders cannot return to an active state.
 
 | Method | Path | Who | Purpose |
 |--------|------|-----|---------|
@@ -486,7 +488,11 @@ Deliveries are managed by admins. A delivery is created for an order that is `re
 | PATCH | `/deliveries/{delivery_id}/status` | Admin | Move the delivery to `out_for_delivery` (needs a driver), then `completed` |
 | GET | `/customers/{customer_id}/orders/{order_id}/delivery` | The order's customer | See the delivery for their own order |
 
-Delivery status moves in one direction only: `pending` -> `out_for_delivery` -> `completed`. The allowed changes are in one table, `DELIVERY_TRANSITIONS`, in `app/services/delivery_service.py`. Anything else returns `409`, an unknown delivery returns `404`, a bad driver ID returns `422`, and a rejected request saves nothing. The order status follows the delivery (`out_for_delivery`, then `delivered`), and both are saved together so they can never disagree. Deliveries are stored in `data/deliveries.json` (set `DELIVERIES_DATA_PATH` to use another file). Tests are in `tests/orders/test_delivery_*.py`.
+Delivery status progresses from `pending` to `out_for_delivery` to `completed`. Dispatch requires an assigned driver and moves the order to `out_for_delivery`. Completing the delivery moves the order to `delivered`. Invalid transitions return `409`, an unknown delivery returns `404`, and an invalid driver ID returns `422`.
+
+Deliveries are stored in `data/deliveries.json`. Set `DELIVERIES_DATA_PATH` to use a different file.
+
+Regression tests cover [delivery creation, invalid transitions, failed writes, and persistence across restarts](tests/orders/test_delivery_api.py), as well as [role permissions and terminal order states](tests/orders/test_order_permissions.py).
 
 ## Data and Configuration
 
