@@ -8,9 +8,8 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY app/ app/
 COPY frontend/ frontend/
-COPY data/restaurants.json data/menu_items.json data/
-COPY release/seed/ data/
+COPY docs/milestone3/seed/ data/
 COPY release/smoke.py release/smoke.py
 
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in docs/milestone3/demo.env}; exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"]

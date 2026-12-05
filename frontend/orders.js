@@ -18,6 +18,7 @@ function orderElement(tag, text) {
 }
 // Statuses from which an order can have a delivery (the order is ready or later).
 const deliveryStatuses = ["ready", "out_for_delivery", "delivered", "completed"];
+const pendingCancellations = new Set();
 
 function deliveryText(delivery) {
     const status = delivery.status[0].toUpperCase() + delivery.status.slice(1).replaceAll("_", " ");
@@ -44,10 +45,14 @@ async function showDelivery(order, line, headers) {
     }
 }
 
-async function cancelOrder(order, headers) {
-    if (!window.confirm("Cancel order #" + order.id + "? This cannot be undone.")) {
+async function cancelOrder(order, headers, button) {
+    if (button.disabled || pendingCancellations.has(order.id) ||
+        !window.confirm("Cancel order #" + order.id + "? This cannot be undone.")) {
         return;
     }
+    pendingCancellations.add(order.id);
+    button.disabled = true;
+    let cancelled = false;
     orderHistoryError.textContent = "";
     try {
         const response = await fetch(
@@ -65,10 +70,17 @@ async function cancelOrder(order, headers) {
             }
             return;
         }
+        cancelled = true;
         await loadOrderHistory();
         orderHistoryStatus.textContent = "Order #" + order.id + " was cancelled.";
     } catch {
         orderHistoryError.textContent = "Could not cancel the order. Try again.";
+    } finally {
+        pendingCancellations.delete(order.id);
+        const currentButton = document.getElementById(button.id);
+        if (currentButton) {
+            currentButton.disabled = cancelled;
+        }
     }
 }
 
@@ -112,8 +124,10 @@ function renderOrder(order, headers) {
     if (order.status === "placed") {
         const cancel = orderElement("button", "Cancel order");
         cancel.type = "button";
+        cancel.id = "cancel-order-" + order.id;
         cancel.className = "secondary";
-        cancel.addEventListener("click", () => cancelOrder(order, headers));
+        cancel.disabled = pendingCancellations.has(order.id);
+        cancel.addEventListener("click", () => cancelOrder(order, headers, cancel));
         card.append(cancel);
     }
     return card;
@@ -163,7 +177,8 @@ async function loadOrderHistory() {
         }
 
         const orders = await response.json();
-        orderHistory.replaceChildren(...orders.map(order => renderOrder(order, headers)));        if (orders.length === 0) {
+        orderHistory.replaceChildren(...orders.map(order => renderOrder(order, headers)));
+        if (orders.length === 0) {
             orderHistoryStatus.textContent = "You haven't placed any orders yet.";
             return;
         }

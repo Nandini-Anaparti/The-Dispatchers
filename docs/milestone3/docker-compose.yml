@@ -1,0 +1,32 @@
+name: dispatchers-m3
+
+services:
+  backend:
+    image: dispatchers-m3-backend:1
+    build:
+      context: ../..
+      dockerfile: docs/milestone3/Dockerfile.backend
+    env_file:
+      - path: demo.env
+        required: false
+    volumes:
+      - demo-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  frontend:
+    image: dispatchers-m3-frontend:1
+    build:
+      context: ../..
+      dockerfile: docs/milestone3/Dockerfile.frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DISPATCHERS_PORT:-8080}:80"
+
+volumes:
+  demo-data:

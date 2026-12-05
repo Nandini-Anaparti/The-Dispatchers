@@ -2,7 +2,7 @@ from pathlib import Path
 from threading import RLock
 
 from app.repositories.json_storage import read_json_list, write_json_list_atomic
-from app.schemas.menu_item import MenuItem
+from app.schemas.menu_item import MenuItem, MenuItemCreate
 
 # One lock for every MenuItemRepository, so two requests that change the menu at
 # the same time cannot both read the old list and overwrite each other's change.
@@ -33,6 +33,18 @@ class MenuItemRepository:
             items.append(item)
             self.save_all(items)
         return item
+
+    def create_item(self, restaurant_id: int, data: MenuItemCreate) -> MenuItem:
+        with _menu_lock:
+            items = self.get_all()
+            item = MenuItem(
+                id=max((item.id for item in items), default=0) + 1,
+                restaurant_id=restaurant_id,
+                **data.model_dump(),
+            )
+            items.append(item)
+            self.save_all(items)
+            return item
 
     def update_item(self, item_id, updated_item):
         with _menu_lock:

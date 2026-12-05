@@ -1,40 +1,14 @@
 name: dispatchers-m3
 
+include:
+  - docs/milestone3/docker-compose.yml
+
 services:
-  backend:
-    image: dispatchers-m3-backend:1
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    env_file:
-      - release/demo.env
-    volumes:
-      - demo-data:/app/data
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
-      interval: 3s
-      timeout: 3s
-      retries: 15
-
-  frontend:
-    image: dispatchers-m3-frontend:1
-    build:
-      context: .
-      dockerfile: Dockerfile.frontend
-    depends_on:
-      backend:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:${DISPATCHERS_PORT:-8080}:80"
-
   api:
-    profiles: ["dev"]
+    profiles: [dev]
     build:
       context: .
       dockerfile: Dockerfile.api
-    depends_on:
-      backend:
-        condition: service_healthy
     ports:
       - "8000:8000"
     volumes:
@@ -44,6 +18,3 @@ services:
       --host 0.0.0.0
       --port 8000
       --reload
-
-volumes:
-  demo-data:

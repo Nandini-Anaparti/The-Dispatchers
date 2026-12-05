@@ -6,7 +6,9 @@ __pycache__/
 .venv/
 venv/
 .env
-.vscode/
 release/demo.env
-*.tar
+docs/milestone3/demo.env
 dist/
+.docker-release/
+.vscode/
+*.tar

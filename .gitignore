@@ -220,5 +220,6 @@ __marimo__/
 .vs
 /source
 release/demo.env
+docs/milestone3/demo.env
 *.tar
 dist/release/demo.env

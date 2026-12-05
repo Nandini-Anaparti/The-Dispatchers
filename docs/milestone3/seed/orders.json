@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "customer_id": 101,
+    "restaurant_id": 1,
+    "items": [
+      {
+        "menu_item_id": 1,
+        "name": "Margherita Pizza",
+        "unit_price": 14.99,
+        "quantity": 1,
+        "line_total": 14.99
+      }
+    ],
+    "subtotal": 14.99,
+    "delivery_fee": 2.99,
+    "total": 17.98,
+    "status": "ready",
+    "created_at": "2026-11-27T12:00:00Z",
+    "delivery_address": "101 Demo Lane"
+  },
+  {
+    "id": 2,
+    "customer_id": 101,
+    "restaurant_id": 1,
+    "items": [
+      {
+        "menu_item_id": 1,
+        "name": "Margherita Pizza",
+        "unit_price": 14.99,
+        "quantity": 1,
+        "line_total": 14.99
+      }
+    ],
+    "subtotal": 14.99,
+    "delivery_fee": 2.99,
+    "total": 17.98,
+    "status": "cancelled",
+    "created_at": "2026-11-27T12:00:00Z",
+    "delivery_address": "101 Demo Lane"
+  },
+  {
+    "id": 3,
+    "customer_id": 101,
+    "restaurant_id": 1,
+    "items": [
+      {
+        "menu_item_id": 1,
+        "name": "Margherita Pizza",
+        "unit_price": 14.99,
+        "quantity": 1,
+        "line_total": 14.99
+      }
+    ],
+    "subtotal": 14.99,
+    "delivery_fee": 2.99,
+    "total": 17.98,
+    "status": "completed",
+    "created_at": "2026-11-27T12:00:00Z",
+    "delivery_address": "101 Demo Lane"
+  }
+]
