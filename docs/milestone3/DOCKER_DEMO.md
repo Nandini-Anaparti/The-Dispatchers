@@ -1,7 +1,6 @@
 # M3 Docker demo – The Dispatchers
 
-This adds a separate two-container demo to the existing single-container developer setup.
-**Do not replace `app/`, `frontend/`, `Dockerfile`, or `compose.yaml` with the snapshot from Drive.**
+The frontend, backend, and demo data run through `docs/milestone3/docker-compose.yml`. The root `compose.yaml` includes that file.
 
 ## Requirements
 
@@ -10,31 +9,33 @@ This adds a separate two-container demo to the existing single-container develop
 
 ## One-time setup
 
-The generated ZIP includes a fresh signing key for the classroom demo. When running from a source checkout, generate your own demo-only key and keep `release/demo.env` out of Git.
+The generated ZIP includes a fresh signing key for the classroom demo. When running from a source checkout, generate a demo key in the Git-ignored `docs/milestone3/demo.env`.
 
 macOS / Linux / GitHub Codespaces:
 
 ```bash
-printf 'AUTH_SECRET_KEY=%s\n' "$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" > release/demo.env
+printf 'AUTH_SECRET_KEY=%s\n' "$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" > docs/milestone3/demo.env
 ```
 
 Windows PowerShell:
 
 ```powershell
 $secret = python -c "import secrets; print(secrets.token_urlsafe(32))"
-"AUTH_SECRET_KEY=$secret" | Set-Content release/demo.env
+"AUTH_SECRET_KEY=$secret" | Set-Content docs/milestone3/demo.env
 ```
 
-The demo seeds are copied into the Docker image, then Docker initializes a **separate named volume** on the first run. Your repository's `data/users.json`, `data/orders.json`, `data/carts.json`, and `data/deliveries.json` are not mounted or overwritten.
+The backend image copies the JSON files from `docs/milestone3/seed`. Docker initializes a separate named volume from those files on the first run.
 
-## Load the images
+## Run the prebuilt ZIP
+
+Extract the ZIP and open a terminal in the directory with `compose.yaml`.
 
 ```bash
 docker load -i dispatchers-m3-images.tar
 docker compose up -d --no-build --pull never --wait
 ```
 
-## Build and run
+## Build and run from source
 
 ```bash
 docker compose -f compose.yaml up -d --build --wait
@@ -44,7 +45,7 @@ docker compose -f compose.yaml up -d --build --wait
 - API documentation: http://localhost:8080/docs
 - Health check: http://localhost:8080/health
 
-The Nginx frontend proxies API requests to the backend, so only port 8080 is published to the local host. To choose another port, set `DISPATCHERS_PORT=8081` in a repository-root `.env` file (not `release/demo.env`).
+The Nginx frontend proxies API requests to the backend, so only port 8080 is published to the local host. To choose another port, set `DISPATCHERS_PORT=8081` in a repository-root `.env` file.
 
 ## Demo accounts
 

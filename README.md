@@ -109,23 +109,22 @@ Stop the application using `Ctrl+C`.
 
 ### Option B: Docker
 
-The Milestone 3 Docker setup runs a FastAPI backend and an Nginx frontend in separate containers. Docker Desktop or Docker Engine with Docker Compose v2 is required.
+The Milestone 3 Docker setup runs a FastAPI backend and an Nginx frontend in separate containers. Use Docker Desktop or Docker Engine with Docker Compose v2.24 or later. The demo Dockerfiles, Compose file, configuration, and seed data are in [docs/milestone3](docs/milestone3). The root `compose.yaml` includes that demo configuration.
 
 From the project root, create a local authentication secret (Bash, macOS, Linux, or GitHub Codespaces):
 
 ```bash
-mkdir -p release
-python3 -c 'import secrets; print("AUTH_SECRET_KEY=" + secrets.token_urlsafe(32))' > release/demo.env
+python3 -c 'import secrets; print("AUTH_SECRET_KEY=" + secrets.token_urlsafe(32))' > docs/milestone3/demo.env
 ```
 
 For Windows PowerShell:
 
 ```powershell
 $secret = python -c "import secrets; print(secrets.token_urlsafe(32))"
-"AUTH_SECRET_KEY=$secret" | Set-Content release/demo.env
+"AUTH_SECRET_KEY=$secret" | Set-Content docs/milestone3/demo.env
 ```
 
-Do not commit `release/demo.env`. This file is used by the demo backend service.
+The demo backend reads its local signing key from `docs/milestone3/demo.env`. Git ignores that file.
 
 Build and start the demo services:
 
@@ -147,7 +146,7 @@ Run the end-to-end demo smoke test:
 docker compose exec -T backend python release/smoke.py
 ```
 
-The smoke test checks login, role permissions, checkout, delivery creation, driver assignment, dispatch, completion, and the restaurant revenue report. It changes demo data, so reset the volume before repeating the presentation from the original seed records.
+The smoke test checks login, role permissions, checkout, delivery creation, driver assignment, dispatch, completion, and all three reports. It changes demo data, so reset the volume before repeating the presentation from the original seed records.
 
 Stop the demo:
 
@@ -172,7 +171,7 @@ docker compose run --rm --service-ports --no-deps -e AUTH_SECRET_KEY api
 
 That development service runs at http://localhost:8000. It uses the project files mounted into the container, unlike the isolated demo backend. Do not start both the local Uvicorn server and the `api` service on port 8000 at the same time.
 
-For complete setup and demonstration steps, see [docs/DOCKER_DEMO.md](docs/DOCKER_DEMO.md). The Milestone 3 Docker integration was merged in [PR #170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170).
+For demo accounts and instructions for loading the prebuilt submission images, see the [Milestone 3 Docker guide](docs/milestone3/DOCKER_DEMO.md).
 
 ## Frontend - Milestone 1
 
@@ -636,7 +635,7 @@ Implementation: [PR #167](https://github.com/Nandini-Anaparti/The-Dispatchers/pu
 
 The Milestone 3 Docker setup uses separate FastAPI and Nginx containers, health checks, seed data in an isolated volume, and an automated smoke test for the main workflow. The setup uses the team's current application source instead of replacing it with an older demo snapshot.
 
-The Docker integration was merged in [PR #170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170). See [docs/DOCKER_DEMO.md](docs/DOCKER_DEMO.md) for commands and demo credentials.
+See the [Milestone 3 Docker guide](docs/milestone3/DOCKER_DEMO.md) for commands and demo credentials.
 
 ## Data and Configuration
 
@@ -874,22 +873,16 @@ The-Dispatchers/
 ├── docs/
 │   ├── milestone3/
 │   │   └── REPORTING_RULES.md
-│   ├── DOCKER_DEMO.md       # Docker setup and demo instructions
+│   ├── milestone3/          # Dockerfiles, docker-compose.yml, demo guide, config, and seeds
 │   └── PROVENANCE.md        # AI usage documentation
 ├── release/
-│   ├── seed/                # Isolated demo JSON files
-│   ├── nginx.conf           # Nginx frontend proxy
 │   ├── smoke.py             # Docker end-to-end smoke test
-│   ├── package.py           # Release packaging script
-│   └── demo.env.example     # Example environment configuration
+│   └── package.py           # Release packaging script
 ├── scrum/                   # Team agreement and scrum records
 ├── .github/
 │   └── workflows/
 │       └── python-app.yml   # Automated pytest workflow
-├── Dockerfile               # Original container configuration
 ├── Dockerfile.api           # Development API container
-├── Dockerfile.backend       # Demo backend container
-├── Dockerfile.frontend      # Nginx frontend container
 ├── compose.yaml             # Docker Compose configuration
 ├── requirements.txt
 └── README.md
