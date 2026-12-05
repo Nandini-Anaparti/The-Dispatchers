@@ -513,5 +513,5 @@ Copy this block for each new entry.
 - AI tool: Codex
 - Purpose: Check the Docker handoff and document the shared Docker contribution with Nandini Anaparti.
 - Influence: Codex compared the existing ZIP with the merged source, identified an outdated Compose path in the packager, and drafted the Scrum 4 attribution and this provenance entry.
-- Validation: The ZIP file list confirms that the merged staff order and reporting pages are missing. The packager references `compose.demo.yaml`, while the merged source contains `compose.yaml`. A smoke test of a rebuilt package remains pending.
+- Validation: The ZIP file list confirms that the merged staff order and reporting pages are missing. The packager references `compose.yaml`, while the merged source contains `compose.yaml`. A smoke test of a rebuilt package remains pending.
 - PR: Related Docker integration [#170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170). Scrum and provenance edits are local.

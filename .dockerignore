@@ -7,3 +7,6 @@ __pycache__/
 venv/
 .env
 .vscode/
+release/demo.env
+*.tar
+dist/

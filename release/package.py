@@ -18,7 +18,7 @@ def main():
     name = "Dispatchers-M3-Source" if args.source_only else "Dispatchers-M3-Docker"
     output = ROOT / "dist" / f"{name}.zip"
     output.parent.mkdir(exist_ok=True)
-    compose = ["docker", "compose", "-f", "compose.demo.yaml"]
+    compose = ["docker", "compose", "-f", "compose.yaml"]
     if not args.source_only:
         subprocess.run([*compose, "build"], cwd=ROOT, check=True)
 
@@ -31,7 +31,7 @@ def main():
             prefix = Path(name)
             for filename in (
                 ".dockerignore", "Dockerfile.backend", "Dockerfile.frontend",
-                "compose.demo.yaml", "requirements.txt", "docs/DOCKER_DEMO.md",
+                "compose.yaml", "requirements.txt", "docs/DOCKER_DEMO.md",
                 "data/restaurants.json", "data/menu_items.json",
             ):
                 bundle.write(ROOT / filename, prefix / filename)
