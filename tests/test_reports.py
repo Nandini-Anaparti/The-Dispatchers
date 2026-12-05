@@ -105,6 +105,23 @@ def test_limit_caps_results_and_is_validated(report_env):
     assert client.get(ITEMS_URL, params={"limit": 0}, headers=admin()).status_code == 422
 
 
+def test_item_report_keeps_matching_ids_in_different_restaurants_separate(report_env):
+    client, paths = report_env
+    orders = [
+        make_order(1, "delivered", [(1, "Pizza", 3, 10.0)], restaurant_id=1),
+        make_order(2, "ready", [(1, "Taco", 2, 3.0)], restaurant_id=2),
+    ]
+    paths["orders"].write_text(json.dumps(orders), encoding="utf-8")
+
+    response = client.get(ITEMS_URL, headers=admin())
+
+    assert response.status_code == 200
+    assert [(row["restaurant_id"], row["name"], row["total_quantity"]) for row in response.json()] == [
+        (1, "Pizza", 3),
+        (2, "Taco", 2),
+    ]
+
+
 def test_item_report_uses_order_snapshot_not_current_menu(report_env):
     client, paths = report_env
     before = client.get(ITEMS_URL, headers=admin()).json()

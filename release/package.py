@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from secrets import token_urlsafe
 import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -20,7 +21,7 @@ def main():
     output.parent.mkdir(exist_ok=True)
     compose = ["docker", "compose", "-f", "compose.yaml"]
     if not args.source_only:
-        subprocess.run([*compose, "build"], cwd=ROOT, check=True)
+        subprocess.run([*compose, "build", "backend", "frontend"], cwd=ROOT, check=True)
 
     with TemporaryDirectory(dir=output.parent) as temp:
         temp_path = Path(temp)
@@ -30,11 +31,16 @@ def main():
         with ZipFile(temp_path / output.name, "w", compression=ZIP_DEFLATED) as bundle:
             prefix = Path(name)
             for filename in (
-                ".dockerignore", "Dockerfile.backend", "Dockerfile.frontend",
-                "compose.yaml", "requirements.txt", "docs/DOCKER_DEMO.md",
+                ".dockerignore", "Dockerfile.api", "Dockerfile.backend", "Dockerfile.frontend",
+                "compose.yaml", "requirements.txt",
                 "data/restaurants.json", "data/menu_items.json",
             ):
                 bundle.write(ROOT / filename, prefix / filename)
+            bundle.write(ROOT / "docs/DOCKER_DEMO.md", prefix / "START-HERE.md")
+            bundle.writestr(
+                (prefix / "release/demo.env").as_posix(),
+                f"AUTH_SECRET_KEY={token_urlsafe(32)}\n",
+            )
             for directory in ("app", "frontend", "release"):
                 for path in sorted((ROOT / directory).rglob("*")):
                     if (path.is_file() and "__pycache__" not in path.parts

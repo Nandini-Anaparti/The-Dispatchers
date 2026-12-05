@@ -8,12 +8,15 @@ could also overwrite each other because nothing was locked.
 
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 
 from app.repositories import json_storage
 from app.repositories.menu_item_repository import MenuItemRepository
-from app.schemas.menu_item import MenuItem
+from app.schemas.menu_item import MenuItem, MenuItemCreate
+from app.services.menu_item_service import MenuItemService
 
 ITEMS = [
     {"id": i, "restaurant_id": 1, "name": f"Item{i}", "description": "d",
@@ -68,6 +71,24 @@ def test_add_item_keeps_existing_items(repo):
     repo.add_item(MenuItem(id=6, restaurant_id=1, name="New", description="d",
                            price=5.0, is_available=True))
     assert [item.id for item in repo.get_all()] == [1, 2, 3, 4, 5, 6]
+
+
+def test_parallel_menu_creation_allocates_distinct_ids(repo):
+    start = threading.Barrier(2)
+    restaurants = SimpleNamespace(get_by_id=lambda restaurant_id: restaurant_id)
+    data = MenuItemCreate(name="New", description="d", price=5)
+
+    def create(restaurant_id):
+        service = MenuItemService(MenuItemRepository(repo.data_path), restaurants)
+        start.wait(timeout=5)
+        return service.add_menu_item(restaurant_id, data)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        created = list(workers.map(create, (1, 2)))
+
+    assert {item.id for item in created} == {6, 7}
+    assert {item.restaurant_id for item in created} == {1, 2}
+    assert [item.id for item in repo.get_all()] == list(range(1, 8))
 
 
 def test_missing_file_reads_as_empty(tmp_path):

@@ -6,7 +6,8 @@ __pycache__/
 .venv/
 venv/
 .env
-.vscode/
 release/demo.env
-*.tar
 dist/
+.docker-release/
+.vscode/
+*.tar

@@ -37,6 +37,8 @@ def login(role):
 def main():
     assert b"<!doctype html>" in request("/").lower()
     assert request("/frontend/styles.css")
+    assert request("/frontend/restaurant-orders.html")
+    assert request("/frontend/reports.html")
     assert request("/docs")
     assert request("/health") == {"status": "ok"}
     assert any(restaurant["id"] == 1 for restaurant in request("/restaurants"))
@@ -71,7 +73,11 @@ def main():
     assert request(f"{orders}/{order_id}", token=customer)["status"] == "delivered"
     revenue = request("/reports/revenue-by-restaurant", token=admin)
     assert next(row for row in revenue if row["restaurant_id"] == 1)["revenue"] >= 35.96
-    print(f"Demo passed: order {order_id}, completed delivery {delivery['id']}, revenue report.")
+    items = request("/reports/most-ordered-items", token=admin)
+    assert any(row["menu_item_id"] == 1 and row["total_quantity"] >= 1 for row in items)
+    counts = request("/reports/order-counts-by-status", token=admin)
+    assert any(row["status"] == "delivered" and row["count"] >= 1 for row in counts)
+    print(f"Demo passed: order {order_id}, completed delivery {delivery['id']}, and all three reports.")
 
 
 if __name__ == "__main__":

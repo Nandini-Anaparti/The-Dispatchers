@@ -5,12 +5,12 @@ This adds a separate two-container demo to the existing single-container develop
 
 ## Requirements
 
-- Docker Desktop with Docker Compose v2 (or Docker Engine + Compose v2)
-- Run all commands from the repository root
+- Docker Desktop with Docker Compose v2.24 or later (or Docker Engine + Compose)
+- Run commands in the directory containing `compose.yaml`
 
 ## One-time setup
 
-Generate a local demo-only authentication signing key. Never commit `release/demo.env`.
+The generated ZIP includes a fresh signing key for the classroom demo. When running from a source checkout, generate your own demo-only key and keep `release/demo.env` out of Git.
 
 macOS / Linux / GitHub Codespaces:
 
@@ -26,6 +26,13 @@ $secret = python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 The demo seeds are copied into the Docker image, then Docker initializes a **separate named volume** on the first run. Your repository's `data/users.json`, `data/orders.json`, `data/carts.json`, and `data/deliveries.json` are not mounted or overwritten.
+
+## Load the images
+
+```bash
+docker load -i dispatchers-m3-images.tar
+docker compose up -d --no-build --pull never --wait
+```
 
 ## Build and run
 
@@ -57,7 +64,7 @@ From a fresh demo, run:
 docker compose -f compose.yaml exec -T backend python release/smoke.py
 ```
 
-The smoke test verifies the browser proxy, API health, authenticated order placement, restaurant ownership rules, delivery creation, driver assignment, dispatch, completion, and the revenue report. It **changes the demo-only volume data**; reset it before a live presentation if you want the original records.
+The smoke test verifies the browser proxy, staff and report pages, API health, authenticated order placement, restaurant ownership rules, delivery creation, driver assignment, dispatch, completion, and all three reports. It changes the demo-only volume data. Reset the demo before a live presentation if you want the original records.
 
 ## Stop / reset
 
@@ -82,6 +89,6 @@ docker compose -f compose.yaml ps
 docker compose -f compose.yaml logs --tail=100 backend
 ```
 
-The supplied Google Drive archive contains prebuilt Linux amd64 Docker images, but those are **not** included in this Git-friendly integration. Build Docker images from the latest GitHub source so the demo represents the team's current code. Do not commit the ~91 MB tar file.
+## Build a submission ZIP
 
-After validation, add the configuration, tests/evidence, and this documentation through a reviewed PR. Do not include the demo environment key in Git.
+Run `python release/package.py` from the source checkout to build the two images and create `dist/Dispatchers-M3-Docker.zip`. Use `--source-only` to create a separate ZIP that builds the images on the recipient's machine. Both ZIPs include these instructions as `START-HERE.md`.

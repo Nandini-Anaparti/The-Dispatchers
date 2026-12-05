@@ -71,7 +71,7 @@ class ReportService:
         lower menu_item_id. This makes the order fully deterministic.
         The name shown is the one saved on the most recent order containing the item.
         """
-        totals: dict[int, dict] = {}
+        totals: dict[tuple[int, int], dict] = {}
 
         orders = sorted(self._unique_orders(), key=lambda o: (o.created_at, o.id))
         for order in orders:
@@ -79,7 +79,7 @@ class ReportService:
                 continue
             counted_in_this_order: set[int] = set()
             for item in order.items:
-                entry = totals.setdefault(item.menu_item_id, {
+                entry = totals.setdefault((order.restaurant_id, item.menu_item_id), {
                     "menu_item_id": item.menu_item_id,
                     "restaurant_id": order.restaurant_id,
                     "name": item.name,
@@ -95,7 +95,9 @@ class ReportService:
 
         ranked = sorted(
             totals.values(),
-            key=lambda e: (-e["total_quantity"], -e["order_count"], e["menu_item_id"]),
+            key=lambda e: (
+                -e["total_quantity"], -e["order_count"], e["menu_item_id"], e["restaurant_id"],
+            ),
         )
         if limit is not None:
             ranked = ranked[:limit]
