@@ -368,6 +368,63 @@ Copy this block for each new entry.
 - Validation: Went through the code myself and ran the menu tests and full pytest tests. I also tested adding, editing, and deactivating menu items through the frontend and checked that deactivated items were hidden from customers but were still available in the management page for the respective restaurant owner, and the system admins.
 - PR: [#79](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/79), [#82](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/82)
 
+#### Entry N10
+
+- Student(s): Nandini Anaparti
+- Artifact: app/services/menu_item_service.py, tests/test_menu_items.py, tests/cart/test_checkout_validation.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: To help refactor the menu item service by removing repeated restaurant validation checks and adding regression and integration tests.
+- Influence: Used ChatGPT for guidance on creating a shared require_restaurant() function and figuring out how to test that the changes did not affect the existing menu functionality.
+- Validation: Ran the menu item tests, checkout validation tests, and full pytest suite. Checked that invalid restaurants returned 404 and that deactivated menu items could not be added to carts or used during checkout.
+- PR:#135
+
+### Milestone 3 (System Completion, Reliability, and Release)
+
+#### Entry N11
+
+- Student(s): Nandini Anaparti
+- Artifact: app/schemas/order.py, app/services/order_service.py, frontend/orders.js, tests/orders/test_order_address_snapshot.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: To help save customer delivery addresses with orders so that changing an address later does not affect previous orders.
+- Influence: Used ChatGPT for guidance on retrieving the customer's current address during checkout, saving it with the order, and making sure older orders without an address could still be retrieved.
+- Validation: Added tests to check that previous orders retain their original addresses, new orders use updated addresses, and saved addresses remain available after restarting the application.
+- PR:#157
+
+#### Entry N12
+
+- Student(s): Nandini Anaparti
+- Artifact: app/schemas/order.py, app/repositories/order_repository.py, app/services/order_service.py, app/services/place_order_service.py, app/api/routes/checkout.py, tests/orders/test_checkout_reliability.py, and related cart files
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: To help handle checkout failures and prevent duplicate orders when customers retry checkout.
+- Influence: Used ChatGPT to help understand what happens when an order is saved but updating the cart fails. I also used it for guidance on linking orders to carts, handling retries, and testing simultaneous checkout requests.
+- Validation: Added tests for failed order saves, failed cart updates, repeated checkout requests, and simultaneous requests. Also checked that customers' cart items were preserved after a failed checkout and that retrying did not create duplicate orders.
+- PR:#159
+
+#### Entry N13
+
+- Student(s): Nandini Anaparti
+- Artifact: app/api/routes/reports.py, app/schemas/report.py, app/services/report_service.py, app/main.py, tests/test_revenue_report.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: To help implement the restaurant revenue reporting functionality.
+- Influence: Used ChatGPT for guidance on calculating revenue from saved orders, determining which order statuses should count toward revenue, and restricting access to system admins.
+- Validation: Ran the revenue report tests (5/5 passed). Checked that only delivered and completed orders were included, cancelled and incomplete orders were excluded, and generating a report did not modify saved order data.
+- PR:#158
+
+#### Entry N14
+
+- Student(s): Nandini Anaparti
+- Artifact: tests/orders/test_m3_checkout_regression.py
+- Label: AI-ASSISTED
+- AI tool: ChatGPT
+- Purpose: To help add regression tests for checkout reliability and historical order information.
+- Influence: Used ChatGPT for guidance on writing tests for delivery address changes, menu item updates, older order records, and checkout recovery after persistence failures.
+- Validation: Added tests using temporary JSON files to check that previous orders retain their original information, older orders can still be retrieved, and checkout failures and retries do not cause lost cart items or duplicate orders.
+- PR:#167
+
 ---
 
 ## Domenica Vizcaino Andrade
