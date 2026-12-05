@@ -27,12 +27,6 @@ $secret = python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 The demo seeds are copied into the Docker image, then Docker initializes a **separate named volume** on the first run. Your repository's `data/users.json`, `data/orders.json`, `data/carts.json`, and `data/deliveries.json` are not mounted or overwritten.
 
-## Load the images
-
-```bash
-docker load -i dispatchers-m3-images.tar
-```
-
 ## Build and run
 
 ```bash

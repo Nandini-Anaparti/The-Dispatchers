@@ -1,8 +1,9 @@
+
 # The Dispatchers
 
 The Dispatchers is a food delivery application built using FastAPI for the backend and HTML, CSS, and JavaScript for the frontend.
 
-The application includes restaurant and menu browsing, customer and restaurant owner registration, authentication, role-based access, restaurant and menu management, shopping carts, checkout and order placement, and order history. Data is stored in JSON files, and pytest is used for testing.
+The application includes restaurant and menu browsing, customer and restaurant owner registration, authentication, role-based access, restaurant and menu management, shopping carts, checkout, order management, delivery tracking, and reporting. Milestone 3 adds checkout recovery, saved delivery-address snapshots, and regression tests. Data is stored in JSON files, and pytest is used for testing.
 
 ## Requirements
 
@@ -108,24 +109,70 @@ Stop the application using `Ctrl+C`.
 
 ### Option B: Docker
 
-Make sure Docker Desktop is running.
+The Milestone 3 Docker setup runs a FastAPI backend and an Nginx frontend in separate containers. Docker Desktop or Docker Engine with Docker Compose v2 is required.
 
-From the project root, with `AUTH_SECRET_KEY` already set in your terminal:
+From the project root, create a local authentication secret (Bash, macOS, Linux, or GitHub Codespaces):
 
 ```bash
-docker compose build
-docker compose run --rm --service-ports -e AUTH_SECRET_KEY api
+mkdir -p release
+python3 -c 'import secrets; print("AUTH_SECRET_KEY=" + secrets.token_urlsafe(32))' > release/demo.env
 ```
 
-The application runs at http://localhost:8000.
+For Windows PowerShell:
 
-The `-e AUTH_SECRET_KEY` option passes the authentication secret from your terminal into the container.
+```powershell
+$secret = python -c "import secrets; print(secrets.token_urlsafe(32))"
+"AUTH_SECRET_KEY=$secret" | Set-Content release/demo.env
+```
 
-Stop the application using `Ctrl+C`. You can then run:
+Do not commit `release/demo.env`. This file is used by the demo backend service.
+
+Build and start the demo services:
+
+```bash
+docker compose up -d --build --wait backend frontend
+```
+
+Open the following links:
+
+- Frontend: http://localhost:8080/
+- API documentation: http://localhost:8080/docs
+- Health check: http://localhost:8080/health
+
+The Nginx frontend forwards application API requests to the FastAPI backend. The demo keeps its JSON data in a separate named Docker volume rather than overwriting the repository's files in `data/`. To use another local port, set `DISPATCHERS_PORT=8081` in a `.env` file in the project root before starting the services.
+
+Run the end-to-end demo smoke test:
+
+```bash
+docker compose exec -T backend python release/smoke.py
+```
+
+The smoke test checks login, role permissions, checkout, delivery creation, driver assignment, dispatch, completion, and the restaurant revenue report. It changes demo data, so reset the volume before repeating the presentation from the original seed records.
+
+Stop the demo:
 
 ```bash
 docker compose down
 ```
+
+Reset the demo data and start again:
+
+```bash
+docker compose down -v
+docker compose up -d --build --wait backend frontend
+```
+
+**Warning:** `docker compose down -v` deletes the named demo volume and its saved changes.
+
+The original development API is also available as the `api` service. With `AUTH_SECRET_KEY` set in your terminal as described above in the local setup section, run:
+
+```bash
+docker compose run --rm --service-ports --no-deps -e AUTH_SECRET_KEY api
+```
+
+That development service runs at http://localhost:8000. It uses the project files mounted into the container, unlike the isolated demo backend. Do not start both the local Uvicorn server and the `api` service on port 8000 at the same time.
+
+For complete setup and demonstration steps, see [docs/DOCKER_DEMO.md](docs/DOCKER_DEMO.md). The Milestone 3 Docker integration was merged in [PR #170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170).
 
 ## Frontend - Milestone 1
 
@@ -255,6 +302,9 @@ The API does not use a common `/api` prefix. For example, restaurant information
 | POST | `/customers/{customer_id}/orders/{order_id}/cancel` | Cancels the customer's order while its status is `placed`. Returns `409` otherwise |
 | GET | `/restaurants/{restaurant_id}/orders` | Returns the restaurant's orders, newest first. Requires the restaurant owner or admin |
 | PATCH | `/restaurants/{restaurant_id}/orders/{order_id}/status` | Moves an order to its next status. Returns `409` if the change is not allowed |
+| GET | `/reports/revenue-by-restaurant` | Returns revenue by restaurant from delivered and completed orders. Admin only. |
+| GET | `/reports/most-ordered-items` | Returns the most-ordered menu items, with an optional `limit` (1 to 100). Admin only. |
+| GET | `/reports/order-counts-by-status` | Returns order counts grouped by saved status. Admin only. |
 | GET | `/docs` | Interactive OpenAPI (Swagger) documentation |
 
 The restaurant list supports the following optional filters:
@@ -456,7 +506,7 @@ The order service contains functionality to create and save an order from a vali
 
 It saves the order before closing the cart. If saving the order fails, the cart is left unchanged.
 
-Saved orders contain the purchased items, quantities, prices, totals, customer and restaurant IDs, and order status.
+Saved orders contain the purchased items, quantities, checkout-time prices, totals, customer and restaurant IDs, order status, and the delivery address captured at checkout. Newer orders also store a `cart_id` for checkout recovery. Both fields are optional when older saved orders are loaded.
 
 Customers can retrieve their own saved orders through:
 
@@ -474,6 +524,7 @@ Run the order tests using:
 ```bash
 python -m pytest tests/orders/ -v
 ```
+
 ## Delivery Management
 
 Admins manage deliveries. Restaurant owners can update orders for restaurants they manage, and customers can view their own orders and deliveries.
@@ -494,6 +545,99 @@ Deliveries are stored in `data/deliveries.json`. Set `DELIVERIES_DATA_PATH` to u
 
 Regression tests cover [delivery creation, invalid transitions, failed writes, and persistence across restarts](tests/orders/test_delivery_api.py), as well as [role permissions and terminal order states](tests/orders/test_order_permissions.py).
 
+## Milestone 3 - Checkout Reliability, Reporting, and Release
+
+Milestone 3 builds on the checkout and order functionality developed in Milestone 2. The changes focus on improving checkout reliability, protecting historical order information, adding reports, and preparing the application for release.
+
+### Preserving Delivery Addresses in Orders
+
+The customer's delivery address is saved with the order when checkout is completed, instead of being looked up from the current customer profile each time the order is viewed.
+
+- Previous orders keep their original delivery address when a customer changes the address in My Account.
+- New orders use the customer's updated address.
+- The Orders page displays the saved address for each order.
+- Older order records without a `delivery_address` field can still be retrieved.
+
+Tests cover address updates, order retrieval, and persistence across application restarts.
+
+Implementation: [PR #157](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/157).
+
+### Checkout Failure Recovery and Duplicate Order Prevention
+
+New orders store a `cart_id`, allowing the backend to check whether an order has already been saved for that cart before creating another one.
+
+- If saving an order fails, the customer's cart remains active with its items unchanged.
+- If an order is saved but closing its cart fails, retrying checkout recovers the original order instead of creating a duplicate.
+- Cart edits are blocked when an order has been saved for that cart and checkout recovery is still needed.
+- Repeated checkout requests do not create additional orders for the same cart.
+- Simultaneous checkout requests are guarded by a lock within the application process.
+- Storage failures return HTTP 503 so the customer can retry.
+- Older order records without `cart_id` can still be retrieved.
+
+Recovery uses the original saved item details, prices, totals, and delivery address, even if account or menu information changes before the retry.
+
+Implementation: [PR #159](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/159).
+
+### Reporting
+
+Administrators can use read-only reports based on persisted order records. Reports use saved order snapshots, rather than current menu prices, and do not modify the JSON files.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/reports/revenue-by-restaurant` | Total revenue for each restaurant |
+| GET | `/reports/most-ordered-items` | Menu items ranked by quantity ordered |
+| GET | `/reports/order-counts-by-status` | Number of orders in each status |
+
+These endpoints require admin access. Requests without authentication return HTTP 401, while customers and restaurant owners receive HTTP 403.
+
+#### Revenue by Restaurant
+
+The revenue report uses the original order totals recorded at checkout, including delivery fees.
+
+- Only `delivered` and `completed` orders contribute to revenue.
+- Cancelled and other incomplete orders do not count.
+- Duplicate records with the same order ID are counted only once.
+- Restaurants without qualifying orders return zero revenue.
+- Later menu price changes do not change historical revenue.
+
+The response contains `restaurant_id`, `restaurant_name`, and `revenue`.
+
+Implementation: [PR #158](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/158).
+
+#### Most-Ordered Menu Items
+
+This report uses the menu-item details saved in orders and totals the quantities ordered. It includes every order status except `cancelled`. Results are ordered by highest total quantity, then number of separate orders, then lowest menu item ID.
+
+An optional `limit` parameter controls how many items are returned, from 1 to 100. The default is 10.
+
+#### Order Counts by Status
+
+This report counts orders in each current saved status: `placed`, `preparing`, `ready`, `out_for_delivery`, `delivered`, `completed`, and `cancelled`. It includes zero-count statuses so every status is represented.
+
+The reporting rules, including how duplicates and empty datasets are handled, are documented in [docs/milestone3/REPORTING_RULES.md](docs/milestone3/REPORTING_RULES.md).
+
+### Checkout and Order History Regression Tests
+
+The additional Milestone 3 regression tests verify that new functionality does not break earlier checkout and order-history behaviour. They cover:
+
+- Historical delivery addresses remaining unchanged when a customer updates their profile.
+- Historical item names, quantities, and prices remaining unchanged after menu edits.
+- Old records without `cart_id` or `delivery_address` remaining accessible.
+- Order-save failures preserving the cart and allowing retry.
+- Recovery when an order was saved but updating the cart failed.
+- Repeated or simultaneous checkout requests not creating duplicate orders.
+- Order retrieval and storage after restarting the application.
+
+Tests use isolated temporary JSON files instead of modifying the repository's sample data.
+
+Implementation: [PR #167](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/167).
+
+### Docker Release Setup
+
+The Milestone 3 Docker setup uses separate FastAPI and Nginx containers, health checks, seed data in an isolated volume, and an automated smoke test for the main workflow. The setup uses the team's current application source instead of replacing it with an older demo snapshot.
+
+The Docker integration was merged in [PR #170](https://github.com/Nandini-Anaparti/The-Dispatchers/pull/170). See [docs/DOCKER_DEMO.md](docs/DOCKER_DEMO.md) for commands and demo credentials.
+
 ## Data and Configuration
 
 The application uses JSON files for persistence.
@@ -504,7 +648,8 @@ The application uses JSON files for persistence.
 | `data/menu_items.json` | Menu items and availability |
 | `data/users.json` | Registered users and account information |
 | `data/carts.json` | Shopping carts |
-| `data/orders.json` | Saved orders |
+| `data/orders.json` | Saved orders, checkout-time snapshots, and delivery progress |
+| `data/deliveries.json` | Delivery records and identifiers |
 
 Each restaurant has a stable integer `id`, `name`, `cuisine`, `rating`, `delivery_time_minutes`, `delivery_fee`, `address`, and `is_open`.
 
@@ -517,6 +662,7 @@ Data file paths can be changed using environment variables:
 | `USERS_DATA_PATH` | `data/users.json` |
 | `CARTS_DATA_PATH` | `data/carts.json` |
 | `ORDERS_DATA_PATH` | `data/orders.json` |
+| `DELIVERIES_DATA_PATH` | `data/deliveries.json` |
 
 If these variables are not set, the application uses the default JSON files relative to the project root.
 
@@ -644,6 +790,26 @@ To run the full test suite:
 python -m pytest -v
 ```
 
+### Milestone 3 Tests
+
+Run the checkout and historical order tests:
+
+```bash
+python -m pytest tests/orders/test_order_address_snapshot.py tests/orders/test_checkout_reliability.py tests/orders/test_m3_checkout_regression.py -v
+```
+
+Run the revenue report tests:
+
+```bash
+python -m pytest tests/test_revenue_report.py -v
+```
+
+To verify all Milestone 3 reports and delivery workflows together, run the full test suite:
+
+```bash
+python -m pytest -v
+```
+
 ### Regression and Integration Testing
 
 Regression tests were added after integration and refactoring to make sure existing behaviour continued working.
@@ -700,26 +866,38 @@ The-Dispatchers/
 │   ├── services/            # Business logic and validation
 │   └── main.py              # FastAPI application and router setup
 ├── frontend/                # HTML, CSS, and JavaScript
-├── data/                    # JSON data files
+├── data/                    # JSON application data
 ├── tests/
 │   ├── cart/                # Cart and checkout tests
-│   ├── orders/              # Order tests
-│   └── ...                  # Other API and frontend tests
+│   ├── orders/              # Order and delivery tests
+│   └── ...                  # Other API, frontend, and reporting tests
 ├── docs/
+│   ├── milestone3/
+│   │   └── REPORTING_RULES.md
+│   ├── DOCKER_DEMO.md       # Docker setup and demo instructions
 │   └── PROVENANCE.md        # AI usage documentation
+├── release/
+│   ├── seed/                # Isolated demo JSON files
+│   ├── nginx.conf           # Nginx frontend proxy
+│   ├── smoke.py             # Docker end-to-end smoke test
+│   ├── package.py           # Release packaging script
+│   └── demo.env.example     # Example environment configuration
 ├── scrum/                   # Team agreement and scrum records
 ├── .github/
 │   └── workflows/
 │       └── python-app.yml   # Automated pytest workflow
-├── Dockerfile
-├── compose.yaml
+├── Dockerfile               # Original container configuration
+├── Dockerfile.api           # Development API container
+├── Dockerfile.backend       # Demo backend container
+├── Dockerfile.frontend      # Nginx frontend container
+├── compose.yaml             # Docker Compose configuration
 ├── requirements.txt
 └── README.md
 ```
 
 ## Notes
 
-- Authentication and role-based authorization were added in Milestone 2.
+- Authentication and role-based authorization were added in Milestone 2. Milestone 3 added checkout reliability, historical order snapshots, and reporting.
 - Set `AUTH_SECRET_KEY` before starting the application or using authenticated endpoints.
 - User passwords are stored as hashes, not plain text.
 - Do not commit passwords, authentication tokens, API keys, or `.env` files containing secrets.
